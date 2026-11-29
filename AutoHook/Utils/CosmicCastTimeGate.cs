@@ -18,26 +18,49 @@ public static class CosmicCastTimeGate
     private static bool _loggedRead;
     private static bool _loggedUnreadable;
     private static bool _loggedHold;
+    private static bool _loggedExpired;
+    private static readonly CosmicTimerExpiryLatch Expiry = new();
 
-    /// <summary>true＝這一刻不要拋竿。設定關、不在宇宙探索、沒有任務、讀不到剩餘時間都回 false。</summary>
+    /// <summary>
+    /// true＝這一刻不要拋竿。設定關、不在宇宙探索、沒有任務都回 false；
+    /// 讀不到剩餘時間回 false，除非這個任務最後一次讀到的已不到門檻（見 <see cref="CosmicTimerExpiryLatch"/>）。
+    /// </summary>
     public static bool ShouldHoldCast()
     {
         if (!Service.Configuration.HoldCastWhenCosmicTimeShort || !CosmicMissionInfo.IsInCosmicZone())
+        {
+            Expiry.Reset();
             return false;
+        }
 
         var mission = CosmicMissionInfo.GetCurrentMissionId();
         if (mission == 0)
+        {
+            Expiry.Reset();
             return false;
+        }
 
         if (mission != _logMission)
         {
             _logMission = mission;
-            _loggedRead = _loggedUnreadable = _loggedHold = false;
+            _loggedRead = _loggedUnreadable = _loggedHold = _loggedExpired = false;
         }
 
         var text = ReadTimerText(out var why);
         if (!CosmicCastTimeRules.TryParseRemainingSeconds(text, out var seconds))
         {
+            if (Expiry.AssumeExpiredWhenUnreadable(mission))
+            {
+                Service.Status = @"宇宙探索任務時間已到：不再拋竿";
+                if (!_loggedExpired)
+                {
+                    _loggedExpired = true;
+                    Service.PrintInfo(@$"[宇宙拋竿時限] 任務#{mission} 先前已讀到剩不到 {CosmicCastTimeRules.MinSecondsForOneCast} 秒，" +
+                                      @$"現在讀不到剩餘時間（{why ?? @$"計時列「{text}」解析不出分:秒"}）：當作時間到，不再拋竿（含拋竿前的動作）");
+                }
+                return true;
+            }
+
             if (!_loggedUnreadable)
             {
                 _loggedUnreadable = true;
@@ -48,8 +71,9 @@ public static class CosmicCastTimeGate
 
         // 同一個任務重接時 id 不變，以計時列往回跳當成新的一場，讓每場各記一次。
         if (seconds > _lastSeconds + 30)
-            _loggedRead = _loggedUnreadable = _loggedHold = false;
+            _loggedRead = _loggedUnreadable = _loggedHold = _loggedExpired = false;
         _lastSeconds = seconds;
+        Expiry.OnRead(mission, seconds);
 
         if (!_loggedRead)
         {

@@ -141,7 +141,8 @@ public class TabSettings : BaseTab
             ref Service.Configuration.HoldCastWhenCosmicTimeShort,
             @"讀任務面板的剩餘時間，剩不到 10 秒時不再拋竿，拋竿前的動作（撒餌、耐心、拍擊水面等）也不放，省下 GP。" + "\n" +
             @"10 秒是「一定來不及」的下限：實測兩次起獲最短也相隔 13 秒（含收竿後再拋竿），剩不到 10 秒拋下去的那一竿釣不完。" + "\n" +
-            @"任務面板沒開、讀不到剩餘時間時照常拋竿。關掉＝照舊拋到最後一刻。");
+            @"任務面板沒開、讀不到剩餘時間時照常拋竿；但同一個任務已讀到剩不到 10 秒之後計時列消失，就當作時間到、不再拋竿。" + "\n" +
+            @"關掉＝照舊拋到最後一刻。");
 
         //DrawUtil.Checkbox(UIStrings.Show_Debug_Console, ref Service.Configuration.ShowDebugConsole);
 

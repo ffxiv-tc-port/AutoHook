@@ -70,3 +70,23 @@ public static class CosmicCastTimeRules
     public static bool ShouldHoldCast(int? remainingSeconds)
         => remainingSeconds is { } s && s < MinSecondsForOneCast;
 }
+
+/// <summary>
+/// 記住「這個任務最後一次讀到的剩餘時間已不到門檻」：之後計時列讀不到＝時間到（時間到時計時列節點會收起）。
+/// 這個任務從沒讀到過、或最後一次讀到的還夠一竿，讀不到仍照常拋竿（面板沒開不可因此卡住）。
+/// 只有一個呼叫端、只在框架執行緒用，不加鎖。
+/// </summary>
+public sealed class CosmicTimerExpiryLatch
+{
+    private ushort _shortMission;
+
+    /// <summary>沒有任務、不在宇宙探索、設定關時呼叫：任務結束即清掉。</summary>
+    public void Reset() => _shortMission = 0;
+
+    /// <summary>每次讀到剩餘時間都要呼叫：讀到夠一竿的時間會解除（同一個任務重接也恢復正常）。</summary>
+    public void OnRead(ushort mission, int seconds)
+        => _shortMission = CosmicCastTimeRules.ShouldHoldCast(seconds) ? mission : (ushort)0;
+
+    /// <summary>讀不到計時列時：true＝當作時間到、不拋竿。</summary>
+    public bool AssumeExpiredWhenUnreadable(ushort mission) => mission != 0 && _shortMission == mission;
+}
