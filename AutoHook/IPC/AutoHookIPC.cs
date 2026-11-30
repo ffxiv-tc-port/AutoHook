@@ -451,6 +451,121 @@ public class AutoHookIPC
     }
 
     /// <summary>
+    /// 依魚資料（<c>fish_list.json</c>）替這條魚產生一個匿名 preset 並選取，內容與 preset 產生器
+    /// （不勾魚眼、不建熟練妙招 preset）相同。
+    /// </summary>
+    /// <returns>建立的 preset 名稱（帶 <see cref="AnonPrefix"/>、每次不重複）；查不到魚、資料不全、逾時或任何失敗回空字串，不擲例外。</returns>
+    /// <remarks>
+    /// 收尾請用 <see cref="DeleteAnonymousPreset"/> 只刪自己建的那一個；<see cref="DeleteAllAnonymousPresets"/> 會連別的插件建的一起刪。
+    /// 匿名 preset 會跟著設定存檔，沒收尾就會留到下一次有人清匿名 preset 為止。
+    /// </remarks>
+    [EzIPC]
+    public string CreateAndSelectAnonymousPresetForFish(uint itemId, bool timers, bool intuitionPrep)
+        => ForwardToFramework(nameof(CreateAndSelectAnonymousPresetForFish),
+            () => CreateAndSelectAnonymousPresetForFishCore(itemId, timers, intuitionPrep), string.Empty);
+
+    /// <summary><see cref="CreateAndSelectAnonymousPresetForFish"/> 的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
+    private string CreateAndSelectAnonymousPresetForFishCore(uint itemId, bool timers, bool intuitionPrep)
+    {
+        try
+        {
+            var fish = GameRes.ImportedFishes.FirstOrDefault(f => f.ItemId == itemId && !f.IsSpearFish);
+            if (fish == null)
+            {
+                Service.PluginLog.Information(
+                    $"[IPC] CreateAndSelectAnonymousPresetForFish：魚資料裡沒有道具 {itemId}（或那是魚叉魚），沒有建立 preset。");
+                return string.Empty;
+            }
+
+            var missing = FishPresetGenerator.FindMissingData(fish, intuitionPrep);
+            if (missing.Count > 0)
+            {
+                Service.PluginLog.Information(
+                    $"[IPC] CreateAndSelectAnonymousPresetForFish：道具 {itemId} 的魚資料不全，沒有建立 preset：{string.Join(@"；", missing)}");
+                return string.Empty;
+            }
+
+            var mooches = FishPresetGenerator.ResolveMooches(fish);
+            var predators = FishPresetGenerator.ResolvePredators(fish);
+            var name = UniqueAnonPresetName($"{AnonPrefix}Auto - {fish.Name}");
+            var preset = FishPresetGenerator.Build(fish, name, mooches, predators,
+                new FishPresetGenerator.Options(timers, intuitionPrep, false));
+
+            _cfg.HookPresets.CustomPresets.Add(preset);
+            _cfg.HookPresets.SelectedPreset = preset;
+            Service.Save();
+
+            Service.PluginLog.Information(
+                $"[IPC] CreateAndSelectAnonymousPresetForFish：已替道具 {itemId} 建立並選取「{name}」" +
+                $"（起始釣餌 {fish.InitialBait}、以小釣大 {mooches.Count} 段、前置魚 {predators.Count} 種" +
+                $"{(intuitionPrep && predators.Count > 0 ? "（含準備）" : "")}、計時 {(timers ? "開" : "關")}）。");
+            return name;
+        }
+        catch (Exception e)
+        {
+            Service.PluginLog.Error(e, $"[IPC] CreateAndSelectAnonymousPresetForFish：替道具 {itemId} 建立 preset 失敗");
+            return string.Empty;
+        }
+    }
+
+    private string UniqueAnonPresetName(string baseName)
+    {
+        var taken = _cfg.HookPresets.CustomPresets.Select(p => p.PresetName).ToHashSet(StringComparer.Ordinal);
+        if (!taken.Contains(baseName))
+            return baseName;
+
+        for (var i = 2; ; i++)
+        {
+            var candidate = $"{baseName} ({i})";
+            if (!taken.Contains(candidate))
+                return candidate;
+        }
+    }
+
+    /// <summary>目前選取的 preset 名稱；沒選（用全域 preset）回空字串，逾時回 <see langword="null"/>（＝不知道，呼叫端不要拿去還原）。</summary>
+    [EzIPC]
+    public string? GetSelectedPresetName()
+        => ForwardToFramework<string?>(nameof(GetSelectedPresetName),
+            () => _cfg.HookPresets.SelectedPreset?.PresetName ?? string.Empty, null);
+
+    /// <summary>
+    /// 刪掉<b>一個</b>指定名稱的匿名 preset；它正被選取時一併清掉選取（退回全域 preset）。
+    /// 名稱不帶 <see cref="AnonPrefix"/> 一律不刪（使用者自己的 preset 永遠碰不到）。
+    /// </summary>
+    /// <returns>真的刪掉了才回 <see langword="true"/>；找不到、不是匿名、逾時或失敗回 <see langword="false"/>，不擲例外。</returns>
+    [EzIPC]
+    public bool DeleteAnonymousPreset(string name)
+        => ForwardToFramework(nameof(DeleteAnonymousPreset), () => DeleteAnonymousPresetCore(name), false);
+
+    /// <summary><see cref="DeleteAnonymousPreset"/> 的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
+    private bool DeleteAnonymousPresetCore(string name)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(name) || !name.StartsWith(AnonPrefix, StringComparison.Ordinal))
+            {
+                Service.PluginLog.Information($"[IPC] DeleteAnonymousPreset：「{name}」不是匿名 preset，不刪。");
+                return false;
+            }
+
+            var preset = _cfg.HookPresets.CustomPresets.FirstOrDefault(p => p.PresetName == name);
+            if (preset == null)
+                return false;
+
+            if (_cfg.HookPresets.SelectedPreset == preset)
+                _cfg.HookPresets.SelectedPreset = null;
+
+            _cfg.HookPresets.RemovePreset(preset.UniqueId);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Service.PluginLog.Error(e, $"[IPC] DeleteAnonymousPreset：刪除「{name}」失敗");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 換餌（依道具 ID）。<b>已經掛著同一個餌時也算成功</b>——呼叫端要的是
     /// 「餌對了沒」，不是「這一次有沒有真的送出換餌指令」。
     /// </summary>
