@@ -127,19 +127,43 @@ public class SubTabBaitMooch
         }
     }
 
+    private static readonly ChoiceCache BaitChoices = new(GameRes.AllBaitsId);
+    private static readonly ChoiceCache MoochChoices = new(GameRes.AllMoochesId);
+
+    /// <summary>下拉清單＝「全部」項＋GameRes 原清單。原清單載入後不再變動，依來源參照與筆數決定要不要重建。</summary>
+    private sealed class ChoiceCache(int allId)
+    {
+        private List<BaitFishClass>? _source;
+        private int _sourceCount = -1;
+        private List<BaitFishClass> _choices = new();
+
+        public List<BaitFishClass> Get(List<BaitFishClass> source)
+        {
+            if (!ReferenceEquals(source, _source) || source.Count != _sourceCount)
+            {
+                var choices = new List<BaitFishClass>(source.Count + 1) { new(allId) };
+                choices.AddRange(source);
+                _choices = choices;
+                _source = source;
+                _sourceCount = source.Count;
+            }
+
+            return _choices;
+        }
+    }
+
     private static void DrawInputSearchBar(HookConfig hookConfig, bool isMooch)
     {
-        var list = (isMooch ? GameRes.Fishes : GameRes.Baits).ToList();
-        if (isMooch)
-            list.Insert(0, new BaitFishClass(UIStrings.All_Mooches, GameRes.AllMoochesId));
-        else 
-            list.Insert(0, new BaitFishClass(UIStrings.All_Baits, GameRes.AllBaitsId));
-        
+        var list = isMooch ? MoochChoices.Get(GameRes.Fishes) : BaitChoices.Get(GameRes.Baits);
+
+        // 「全部」項是快取共用的實例；選到時照舊給這筆設定一個自己的實例，不讓多筆設定共用同一個物件。
         DrawUtil.DrawComboSelector(
             list,
             item => item.Name,
             hookConfig.BaitFish.Name,
-            item => hookConfig.BaitFish = item);
+            item => hookConfig.BaitFish = item.Id is GameRes.AllBaitsId or GameRes.AllMoochesId
+                ? new BaitFishClass(item.Id)
+                : item);
 
         if (isMooch)
             return;

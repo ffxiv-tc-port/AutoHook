@@ -48,6 +48,8 @@ public class SpearFishingPresets : BasePreset
     
     [JsonIgnore] public override List<BasePresetConfig> PresetList => Presets.Cast<BasePresetConfig>().ToList();
 
+    public override IReadOnlyList<BasePresetConfig> ViewPresets() => Presets;
+
     [JsonIgnore] public override AutoGigConfig? SelectedPreset => base.SelectedPreset as AutoGigConfig; 
     
     public override void AddNewPreset(string presetName) 

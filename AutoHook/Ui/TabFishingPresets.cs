@@ -128,9 +128,10 @@ public class TabFishingPresets : BaseTab
                 }
 
                 // Draw non-folder presets
-                for (var i = 0; i < _basePreset.PresetList.Count; i++)
+                // 直接讀 CustomPresets：PresetList 每讀一次就複製整份，迴圈裡讀兩次＝每幀 O(N²) 配置。
+                for (var i = 0; i < _basePreset.CustomPresets.Count; i++)
                 {
-                    var preset = _basePreset.PresetList[i];
+                    var preset = _basePreset.CustomPresets[i];
 
                     // Skip presets that are inside a folder
                     if (_basePreset.IsPresetInAnyFolder(preset.UniqueId))
@@ -181,7 +182,7 @@ public class TabFishingPresets : BaseTab
                 {
                     if (ImGui.IsMouseReleased(ImGuiMouseButton.Left))
                     {
-                        var preset = _basePreset.PresetList[itemIndex];
+                        var preset = _basePreset.CustomPresets[itemIndex];
                         folder.AddPreset(preset.UniqueId);
                         Service.Save();
                     }
@@ -274,11 +275,16 @@ public class TabFishingPresets : BaseTab
         {
             foreach (var presetId in folder.PresetIds)
             {
-                var preset = _basePreset.CustomPresets.FirstOrDefault(p => p.UniqueId == presetId);
-                if (preset != null)
+                // 第一個 UniqueId 相符者與其索引（CustomPresetConfig.Equals 只比 UniqueId，與原 FirstOrDefault＋IndexOf 同結果）。
+                var presets = _basePreset.CustomPresets;
+                for (var index = 0; index < presets.Count; index++)
                 {
-                    int index = _basePreset.CustomPresets.IndexOf(preset);
-                    DrawItemInFolder(preset, index, folder);
+                    var preset = presets[index];
+                    if (preset != null && preset.UniqueId == presetId)
+                    {
+                        DrawItemInFolder(preset, index, folder);
+                        break;
+                    }
                 }
             }
 
@@ -288,8 +294,9 @@ public class TabFishingPresets : BaseTab
 
     private void DrawItemInFolder(CustomPresetConfig preset, int i, PresetFolder folder)
     {
-        using var id = ImRaii.PushId(preset.UniqueId.ToString());
-        var selected = _basePreset.SelectedGuid == preset.UniqueId.ToString();
+        // 插值字串直接寫進 ImU8String 緩衝，ID 位元組與 ToString() 相同；兩處都不配置字串。
+        using var id = ImRaii.PushId($"{preset.UniqueId}");
+        var selected = BasePreset.GuidTextEquals(_basePreset.SelectedGuid, preset.UniqueId);
         var color = selected ? ImGuiColors.DalamudOrange : ImGuiColors.DalamudWhite;
 
         // Indent to show hierarchy
@@ -371,8 +378,9 @@ public class TabFishingPresets : BaseTab
 
     private void DrawItem(CustomPresetConfig preset, int i)
     {
-        using var id = ImRaii.PushId(preset.UniqueId.ToString());
-        var selected = _basePreset.SelectedGuid == preset.UniqueId.ToString();
+        // 插值字串直接寫進 ImU8String 緩衝，ID 位元組與 ToString() 相同；兩處都不配置字串。
+        using var id = ImRaii.PushId($"{preset.UniqueId}");
+        var selected = BasePreset.GuidTextEquals(_basePreset.SelectedGuid, preset.UniqueId);
         var color = selected ? ImGuiColors.DalamudOrange : ImGuiColors.DalamudWhite;
         using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
         {

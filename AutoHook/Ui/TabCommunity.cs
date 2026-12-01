@@ -54,7 +54,7 @@ public class TabCommunity : BaseTab
                 foreach (var (key, value) in WikiPresets.Presets.Where(preset => preset.Value.Count != 0))
                 {
                     ImGui.Indent();
-                    DrawHeaderList(key, value.Cast<BasePresetConfig>().ToList());
+                    DrawHeaderList(key, value);
                     ImGui.Unindent();
                 }
             }
@@ -66,30 +66,32 @@ public class TabCommunity : BaseTab
                 foreach (var (key, value) in WikiPresets.PresetsSf.Where(preset => preset.Value.Count != 0))
                 {
                     ImGui.Indent();
-                    DrawHeaderList(key, value.Cast<BasePresetConfig>().ToList());
+                    DrawHeaderList(key, value);
                     ImGui.Unindent();
                 }
             }
         }
     }
 
-    private void DrawHeaderList(string tab, List<BasePresetConfig> list)
+    // 清單一經 WikiPresets 發佈就不再改（換整份字典），所以直接列舉、不必每幀複製。
+    private void DrawHeaderList(string tab, IReadOnlyList<BasePresetConfig> list)
     {
         if (ImGui.CollapsingHeader($"{tab}, Total: {list.Count}"))
         {
             ImGui.Indent();
-            foreach (var item in list)
+            for (var i = 0; i < list.Count; i++)
             {
+                var item = list[i];
                 var color = ImGuiColors.DalamudWhite;
                 // check if the preset is fishing or autogig and if already in the list
                 if (item is CustomPresetConfig customPreset)
                 {
-                    if (_fishingPreset.PresetList.Any(p => p.PresetName == customPreset.PresetName))
+                    if (HasPresetNamed(_fishingPreset.ViewPresets(), customPreset.PresetName))
                         color = ImGuiColors.ParsedGreen;
                 }
                 else if (item is AutoGigConfig gigPreset)
                 {
-                    if (_gigPreset.Presets.Any(p => p.PresetName == gigPreset.PresetName))
+                    if (HasPresetNamed(_gigPreset.ViewPresets(), gigPreset.PresetName))
                         color = ImGuiColors.ParsedGreen;
                 }
 
@@ -103,6 +105,17 @@ public class TabCommunity : BaseTab
 
             ImGui.Unindent();
         }
+    }
+
+    private static bool HasPresetNamed(IReadOnlyList<BasePresetConfig> presets, string name)
+    {
+        for (var i = 0; i < presets.Count; i++)
+        {
+            if (presets[i].PresetName == name)
+                return true;
+        }
+
+        return false;
     }
 
     public static void ImportPreset(BasePresetConfig preset)
