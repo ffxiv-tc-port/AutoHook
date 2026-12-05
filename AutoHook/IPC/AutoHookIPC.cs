@@ -59,6 +59,7 @@ public class AutoHookIPC
 
     /// <summary>
     /// 讀取目前的啟用狀態。與 <see cref="SetPluginState"/> 讀寫同一個欄位（<c>Configuration.PluginEnabled</c>）。
+    /// 回的是欄位值：別的插件借用中時回借用的值，不是使用者自己的值（後者只在存檔與 (IPC) 標記看得到）。
     /// </summary>
     /// <remarks>
     /// 🔴 <b>回傳型別必須維持 <c>bool</c></b>——消費端（Questionable 的 <c>External/AutoHookIpc.cs</c>）
@@ -131,8 +132,8 @@ public class AutoHookIPC
     /// <remarks>
     /// ⚠️ 消費端（Questionable 的 <c>External/AutoHookIpc.cs</c>）宣告的是 <c>Func&lt;bool&gt;</c> 訂閱。
     /// <br/>🔴 回傳型別必須維持 <c>bool</c>，理由同 <see cref="GetPluginState"/>。
-    /// <br/>📌 這裡回的是<b>使用者自己的值</b>（欄位本身），與 <see cref="GetPluginState"/> 一致：
-    /// 呼叫端拿它當「事後要還原成什麼」的快照，回別人覆寫過的值會讓它把別人的值還給使用者。
+    /// <br/>📌 這裡回的是<b>欄位本身</b>，與 <see cref="GetPluginState"/> 一致：別的插件借用中時回的是借用的值。
+    /// 呼叫端拿它當「事後要還原成什麼」的快照時要知道這點；要使用者自己的值得另開新端點名，不改這支的語意。
     /// </remarks>
     [EzIPC]
     public bool GetAutoStartFishing() => _cfg.AutoStartFishing;
