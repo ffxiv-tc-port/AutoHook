@@ -71,15 +71,4 @@ public static class WeatherTimeline
     /// </summary>
     public static byte? GetObserved(ushort territoryTypeId, long periodIndex)
         => Observed.TryGetValue((territoryTypeId, periodIndex), out var id) ? id : null;
-
-    /// <summary>目前有多少筆跨幀記錄（診斷用；0 代表「前置天氣條件一律顯示成不知道」）。</summary>
-    public static int ObservationCount
-        => Observed.Count;
-
-    /// <summary>換地圖或重載時清掉，避免拿舊地區的記錄去判斷新地區。</summary>
-    public static void Clear()
-    {
-        Observed.Clear();
-        Order.Clear();
-    }
 }

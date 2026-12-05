@@ -34,9 +34,6 @@ namespace AutoHook.Utils;
 /// </summary>
 public static class WeatherForecast
 {
-    /// <summary>天氣每 8 個艾奧傑亞小時換一次。這是遊戲規則，不是可調參數。</summary>
-    public const int EorzeaHoursPerPeriod = 8;
-
     /// <summary>
     /// 允許往後查幾個天氣時段。72 個時段 ≈ 28 小時真實時間，
     /// 對「下一個窗口什麼時候開」這種用途已經遠遠夠用。
@@ -104,21 +101,6 @@ public static class WeatherForecast
     }
 
     /// <summary>
-    /// 指定地區「往後第 n 個艾奧傑亞小時」的天氣 id。
-    /// <b>hourOffset 必須 ≥ 0</b> —— 負數會讓遊戲算出一個合法但完全錯誤的答案，所以這裡直接擋掉回 null。
-    /// </summary>
-    public static unsafe byte? GetWeatherIdForHour(ushort territoryTypeId, int hourOffset)
-    {
-        if (hourOffset < 0 || hourOffset > MaxPeriodOffset * EorzeaHoursPerPeriod)
-            return null;
-
-        if (!Ready)
-            return null;
-
-        return WeatherManager.Instance()->GetWeatherForHour(territoryTypeId, hourOffset);
-    }
-
-    /// <summary>
     /// 從現在這個時段起，連續 <paramref name="count"/> 個天氣時段的天氣 id。
     /// 查不到（特徵碼失效、還沒進遊戲）時回 null —— <b>不會回一串 0</b>，
     /// 因為 0 是 <c>Weather</c> 表的合法列號，用它表示「不知道」會直接誤導。
@@ -148,13 +130,6 @@ public static class WeatherForecast
     /// <summary>天氣 id → 台服天氣名稱。查不到回空字串（呼叫端要自己決定怎麼顯示「不知道」）。</summary>
     public static string GetWeatherName(uint weatherId)
         => MultiString.ParseSeString(Service.DataManager.GetExcelSheet<Weather>()?.GetRowOrDefault(weatherId)?.Name);
-
-    /// <summary>天氣 id → 圖示 id。0 代表沒有圖示。</summary>
-    public static uint GetWeatherIcon(uint weatherId)
-    {
-        var row = Service.DataManager.GetExcelSheet<Weather>()?.GetRowOrDefault(weatherId);
-        return row == null ? 0u : (uint)row.Value.Icon;
-    }
 
     /// <summary>
     /// 特徵碼掃不到的時候寫一行 Information。

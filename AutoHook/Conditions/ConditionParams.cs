@@ -47,22 +47,6 @@ public static class ConditionParams
         }
     }
 
-    public static double GetDouble(JObject? p, string key, double def)
-    {
-        var token = Raw(p, key);
-        if (token == null)
-            return def;
-
-        try
-        {
-            return Convert.ToDouble(((JValue)token).Value);
-        }
-        catch
-        {
-            return def;
-        }
-    }
-
     public static bool GetBool(JObject? p, string key, bool def)
     {
         var token = Raw(p, key);
