@@ -38,4 +38,16 @@ internal static class HookDecisionRules
 
         return (tripleOn && triplePass) || (doubleOn && doublePass);
     }
+
+    /// <summary>
+    /// 大魚獵手兩格的提鉤條件。兩格都勾（互斥之前存下的 preset）只看「需要大魚獵手」那格，
+    /// 與修正「未啟用時才提鉤」之前的實際行為相同。
+    /// </summary>
+    internal static bool PrizeCatchPasses(bool required, bool notRequired, bool hasPrizeCatch)
+    {
+        if (required)
+            return hasPrizeCatch;
+
+        return !(notRequired && hasPrizeCatch);
+    }
 }

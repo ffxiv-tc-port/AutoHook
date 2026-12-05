@@ -154,10 +154,19 @@ public class BaseBiteConfig
     {
         ImGui.Indent();
 
-        DrawUtil.Checkbox(UIStrings.Prize_Catch_Required, ref PrizeCatchReq);
-        
-        DrawUtil.Checkbox(UIStrings.PrizeCatchNotActive, ref PrizeCatchNotReq);
-        
+        // 只在勾起時清另一格：舊 preset 兩格都勾時，取消其中一格要留下另一格。
+        if (DrawUtil.Checkbox(UIStrings.Prize_Catch_Required, ref PrizeCatchReq) && PrizeCatchReq)
+        {
+            PrizeCatchNotReq = false;
+            Service.Save();
+        }
+
+        if (DrawUtil.Checkbox(UIStrings.PrizeCatchNotActive, ref PrizeCatchNotReq) && PrizeCatchNotReq)
+        {
+            PrizeCatchReq = false;
+            Service.Save();
+        }
+
         ImGui.Unindent();
     }
 

@@ -578,20 +578,26 @@ public class HookConfig : BaseOption
         return true;
     }
 
+    private static bool _prizeCatchBothLogged;
+
     private bool CheckPrizeCatch(BaseBiteConfig hookType)
     {
-        if (hookType.PrizeCatchReq && !PlayerRes.HasStatus(IDs.Status.PrizeCatch))
+        if (!hookType.PrizeCatchReq && !hookType.PrizeCatchNotReq)
+            return true;
+
+        if (hookType.PrizeCatchReq && hookType.PrizeCatchNotReq && !_prizeCatchBothLogged)
         {
-            Service.Status = UIStrings.Status_PrizeCatchRequired;
-            return false;
+            _prizeCatchBothLogged = true;
+            Service.PrintInfo(@"[HookManager] 這一咬用到的 preset 設定同時勾了「只在大魚獵手啟用時提鉤」與「只在大魚獵手未啟用時提鉤」：照舊只看前者。" +
+                              @$"兩格現在是互斥的，重新勾一次想要的那格即可（目前選取的 preset：{Service.Configuration.HookPresets.SelectedPreset?.PresetName ?? Service.GlobalPresetName}）。");
         }
 
-        if (hookType.PrizeCatchNotReq && PlayerRes.HasStatus(IDs.Status.PrizeCatch))
-        {
-            Service.Status = UIStrings.Status_PrizeCatchNotRequired;
-        }
-        
-        return true;
+        var has = PlayerRes.HasStatus(IDs.Status.PrizeCatch);
+        if (HookDecisionRules.PrizeCatchPasses(hookType.PrizeCatchReq, hookType.PrizeCatchNotReq, has))
+            return true;
+
+        Service.Status = hookType.PrizeCatchReq ? UIStrings.Status_PrizeCatchRequired : UIStrings.Status_PrizeCatchNotRequired;
+        return false;
     }
 
     private bool CheckSurfaceSlap(BaseBiteConfig hookType)
