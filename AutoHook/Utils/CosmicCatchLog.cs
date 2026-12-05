@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using AutoHook.Enums;
+using static AutoHook.Utils.DeferredLog;
 
 namespace AutoHook.Utils;
 
@@ -160,27 +161,6 @@ public static class CosmicCatchLog
 
             QueueLine(ref pending, sb.ToString());
         }
-    }
-
-    /// <summary>
-    /// 把一行排進佇列，**不送出**。
-    /// <see cref="Service.PrintInfo"/> 會先推進 <c>Service</c> 自己的環形緩衝區（那是另一把鎖），
-    /// 再寫 <c>PluginLog</c>（Dalamud 的 Serilog sink，最後會落地成檔案）——
-    /// 巢狀鎖加檔案 I/O，都不該在持有 <see cref="Gate"/> 的時候做。
-    /// </summary>
-    private static void QueueLine(ref List<string>? pending, string line)
-        => (pending ??= new List<string>()).Add(line);
-
-    /// <summary>
-    /// 送出 <see cref="QueueLine"/> 排好的訊息。**必須在鎖外呼叫。**
-    /// </summary>
-    private static void EmitQueued(List<string>? pending)
-    {
-        if (pending is null)
-            return;
-
-        foreach (var line in pending)
-            Service.PrintInfo(line);
     }
 
     private static int TugRank(BiteType bite) => bite switch
