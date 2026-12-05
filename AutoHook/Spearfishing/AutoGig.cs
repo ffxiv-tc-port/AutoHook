@@ -149,14 +149,20 @@ internal class AutoGig : Window, IDisposable
             return;
 
         ImGui.SetNextWindowPos(new Vector2(_addon->Base.X + 5, _addon->Base.Y - 65));
-        if (ImGui.Begin("gig###gig", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoTitleBar))
+        // ImGui 契約：不論 Begin 回什麼都要 End 一次。
+        var settingsOpen = ImGui.Begin("gig###gig", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoTitleBar);
+        try
         {
-            DrawSettings();
+            if (settingsOpen)
+                DrawSettings();
+        }
+        finally
+        {
             ImGui.End();
         }
 
 
-        if (_gigCfg is { AutoGigEnabled: true, })
+        if (_gigCfg is { AutoGigEnabled: true, } && !IsSuppressedByLease())
         {
             if (!PlayerRes.HasStatus(IDs.Status.NaturesBounty) && _gigCfg.NatureBountyBeforeFish)
                 PlayerRes.CastActionDelayed(IDs.Actions.NaturesBounty);
@@ -165,6 +171,30 @@ internal class AutoGig : Window, IDisposable
             GigFish(_addon->Fish2, _addon->Fish2Node);
             GigFish(_addon->Fish3, _addon->Fish3Node);
         }
+    }
+
+    private bool _leaseNoticeLogged;
+
+    /// <summary>
+    /// 別的插件用暫停租約要 AutoHook 停手時（例：全艦隊急停），自動刺魚也停。
+    /// 刻意只看租約、不看 <c>PluginEnabled</c>：<c>/ahoff</c> 不停刺魚是上游語意。
+    /// </summary>
+    private bool IsSuppressedByLease()
+    {
+        if (!PluginEnabledLeases.AnySuppressing)
+        {
+            _leaseNoticeLogged = false;
+            return false;
+        }
+
+        if (!_leaseNoticeLogged)
+        {
+            _leaseNoticeLogged = true;
+            var owners = string.Join(@"、", PluginEnabledLeases.Snapshot().Where(x => x.Suppressing).Select(x => x.Owner));
+            Service.PrintInfo(@$"[自動刺魚] 被暫停租約壓制中（{(owners.Length == 0 ? @"?" : owners)}），這段期間不自動刺魚；租約解除後自動恢復。");
+        }
+
+        return true;
     }
 
     private unsafe void GigFish(SpearfishWindow.Info info, AtkResNode* node)
