@@ -557,7 +557,8 @@ public partial class FishingManager : IDisposable
 
         var casted = false;
         var holdCast = CosmicCastTimeGate.ShouldHoldCast()
-                       || CosmicStellarWait.ShouldHoldCast(GetHookCfg().GetHookset(), _lastCatch?.Id ?? 0);
+                       || CosmicStellarWait.ShouldHoldCast(GetHookCfg().GetHookset(), _lastCatch?.Id ?? 0)
+                       || AutoHook.Plugin?.OceanTrip?.HoldCast == true;
         if (_lastStep.HasFlag(FishingSteps.FishCaught) && !_lastStep.HasFlag(FishingSteps.Quitting))
         {
             if (!holdCast)

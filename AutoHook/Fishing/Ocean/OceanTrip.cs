@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AutoHook.Configurations;
+using AutoHook.SeFunctions;
 using AutoHook.Utils;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin.Services;
@@ -18,6 +19,7 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
 {
     private const uint FisherJobId = 18;
     private const long StepIntervalMs = 100;
+    private const long BaitVerifyDelayMs = 1000;
     private const long MovingWindowMs = 300;
     private const float MoveEpsilon = 0.03f;
     private const string NavOwner = @"AutoHook.OceanTrip";
@@ -42,10 +44,22 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
     private Vector3 _walkTarget;
     private string? _presetBefore;
     private bool _presetChanged;
+    private int _verifyBaitId;
+    private long _verifyAfter;
+    private bool _verifyResent;
 
     public OceanTripView View { get; private set; }
     public OceanTripPhase Phase => _machine.Phase;
     public string LastNote => _machine.LastNote;
+
+    /// <summary>
+    /// 自動拋竿要先等出海垂釣：幻海流規則還沒套、或規則的釣餌到了該確認的時候。
+    /// 竿子收回時下一拍（或當幀）就處理掉，所以最多擋一拍；沒在執行時恆 false。
+    /// </summary>
+    internal bool HoldCast => _machine.Phase != OceanTripPhase.Idle
+                              && (_machine.RulePending || BaitVerifyDue(Environment.TickCount64));
+
+    private bool BaitVerifyDue(long now) => _verifyBaitId != 0 && now >= _verifyAfter;
 
     public OceanTrip()
     {
@@ -102,14 +116,20 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
             return;
 
         var now = Environment.TickCount64;
-        if (now < _nextStepAt)
+        // 有規則或換餌確認等著時，竿子一收回就當幀處理：本處理器排在自動釣魚前面，換餌會早於自動拋竿。
+        if (now < _nextStepAt && !(HoldCast && Service.BaitManager.FishingState is FishingState.PoleReady or FishingState.NotFishing))
             return;
         _nextStepAt = now + StepIntervalMs;
 
         // 同一插件的 Framework.Update 共用一個 try/catch：這裡擲出去會讓排在後面的自動釣魚整幀跳過。
         try
         {
+            // 讀取畫面裡 LocalPlayer 會短暫為 null：跳過這一拍，只有 IsLoggedIn 為假才當成登出。
+            if (Service.ClientState.IsLoggedIn && Service.Objects.LocalPlayer == null)
+                return;
+
             var inputs = Read(now);
+            VerifyBait(inputs, now);
             _machine.Step(inputs, now);
         }
         catch (Exception e)
@@ -204,6 +224,12 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
 
     void IOceanTripEffects.Log(string message) => Service.PrintInfo(LogPrefix + message);
 
+    void IOceanTripEffects.Warn(string message)
+    {
+        Service.PrintInfo(LogPrefix + message);
+        ChatQueue.Print(@"[AutoHook] 出海垂釣：" + message);
+    }
+
     void IOceanTripEffects.Cast(string reason)
     {
         Service.PrintInfo(LogPrefix + reason);
@@ -297,6 +323,7 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
         var routeName = OceanData.RouteName(View.Route);
         var where = @$"{routeName} 第 {zone + 1} 站 {OceanData.SpotName(spot)}（{OceanData.TimeName(time)}）{(spectral ? @"幻海流" : @"一般")}";
         var rule = OceanStopRule.Match(Cfg.Rules, routeName, spot, time);
+        _verifyBaitId = 0;
         if (rule == null)
         {
             Service.PrintInfo(LogPrefix + @$"{where}：沒有設定規則，維持目前的 preset 與釣餌");
@@ -313,6 +340,12 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
         {
             var result = Service.BaitManager.ChangeBait((uint)baitId);
             parts.Add(@$"釣餌 → {MultiString.GetItemName(baitId)}：{result}");
+            if (result == BaitManager.ChangeBaitReturn.Success)
+            {
+                _verifyBaitId = baitId;
+                _verifyAfter = Environment.TickCount64 + BaitVerifyDelayMs;
+                _verifyResent = false;
+            }
         }
 
         Service.PrintInfo(LogPrefix + @$"{where}：" + (parts.Count == 0 ? @"規則設定為不切換" : string.Join(@"；", parts)));
@@ -333,8 +366,44 @@ internal sealed class OceanTrip : IOceanTripEffects, IDisposable
         return @$"preset → 「{name}」";
     }
 
+    /// <summary>
+    /// 規則換餌只看本機函式回傳；竿子下一次收著時再看一次身上的餌，沒換上就重送一次。
+    /// 只比底餌：底餌已是規則的餌就不重送（不因為選了游動餌而重送、把游動餌選取洗掉）。
+    /// </summary>
+    private void VerifyBait(in OceanTripInputs i, long now)
+    {
+        if (!BaitVerifyDue(now) || i.Line == OceanLineState.Busy)
+            return;
+
+        var want = _verifyBaitId;
+        var current = Service.BaitManager.Current;
+        if (current == (uint)want)
+        {
+            _verifyBaitId = 0;
+            return;
+        }
+
+        var wantName = MultiString.GetItemName(want);
+        var currentName = MultiString.GetItemName((int)current);
+        if (_verifyResent)
+        {
+            _verifyBaitId = 0;
+            Service.PrintInfo(LogPrefix + @$"重送後身上仍是 {currentName}（#{current}），不是規則的 {wantName}（#{want}），不再重送");
+            ChatQueue.Print(@$"[AutoHook] 出海垂釣：規則指定的釣餌「{wantName}」換不上去，先沿用目前的「{currentName}」");
+            return;
+        }
+
+        _verifyResent = true;
+        _verifyAfter = now + BaitVerifyDelayMs;
+        var result = Service.BaitManager.ChangeBait((uint)want);
+        Service.PrintInfo(LogPrefix + @$"規則的釣餌沒有換上（身上是 {currentName} #{current}），重送一次 → {wantName}：{result}");
+        if (result != BaitManager.ChangeBaitReturn.Success)
+            _verifyBaitId = 0;
+    }
+
     void IOceanTripEffects.Ended(string reason, bool finished)
     {
+        _verifyBaitId = 0;
         Service.PrintInfo(LogPrefix + (finished ? @"完成：" : @"停止：") + reason);
         ChatQueue.Print(@$"[AutoHook] 出海垂釣自動化{(finished ? @"結束" : @"已停止")}：{reason}");
 

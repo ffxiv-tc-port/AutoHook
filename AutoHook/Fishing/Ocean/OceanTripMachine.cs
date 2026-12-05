@@ -61,6 +61,9 @@ public interface IOceanTripEffects
 {
     void Log(string message);
 
+    /// <summary>要使用者看見的提示（聊天欄＋紀錄）；自動化沒有停，只是卡住了。</summary>
+    void Warn(string message);
+
     /// <returns>false＝導航插件不在或沒接受，這一站不再自動走。</returns>
     bool StartWalk();
 
@@ -118,6 +121,7 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
     public const long ZoneSettleMs = 1500;
     public const long IdleRecastMs = 3000;
     public const long WalkTimeoutMs = 30000;
+    public const long BoardTimeoutMs = 30 * 60 * 1000;
     public const long WalkGraceMs = 500;
     public const long RecentCastMs = 8000;
     public const int MaxCastAttempts = 5;
@@ -128,7 +132,15 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
     public int ActiveZone { get; private set; } = -1;
     public string LastNote { get; private set; } = @"";
 
+    /// <summary>
+    /// 幻海流規則等著套用（竿子收回的下一拍就套）。出海垂釣沒在執行時恆 false；
+    /// 遊戲端拿它擋自動拋竿，讓換餌早於拋竿送出。
+    /// </summary>
+    public bool RulePending => pendingRule && Phase != OceanTripPhase.Idle;
+
     private uint startTerritory;
+    private long lineBlockedSince = -1;
+    private bool lineBlockedNoticed;
     private long phaseSince;
     private long settleUntil;
     private long lastCastAt = long.MinValue / 2;
@@ -210,7 +222,8 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
 
         if (!i.OceanActive)
         {
-            StepAshore(i);
+            pendingRule = false;
+            StepAshore(i, now);
             return;
         }
 
@@ -234,6 +247,8 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
 
         if (i.Status != OceanStatus.Fishing)
         {
+            // 這一站在結束：下一站開站時 BeginZone 會照新站套規則。
+            pendingRule = false;
             if (Phase == OceanTripPhase.Walking)
                 fx.StopWalk();
             if (Phase != OceanTripPhase.WaitingForZone)
@@ -275,7 +290,7 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
         }
     }
 
-    private void StepAshore(in OceanTripInputs i)
+    private void StepAshore(in OceanTripInputs i, long now)
     {
         // 上下船的讀取畫面裡 director 會短暫不在：人還在船的區域就先等。
         if (i.OnBoatTerritory)
@@ -285,6 +300,8 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
         {
             if (i.TerritoryId != 0 && i.TerritoryId != startTerritory)
                 End(@"離開了按下開始時所在的區域，取消等待上船", false);
+            else if (now - phaseSince > BoardTimeoutMs)
+                End(@$"按下開始後 {BoardTimeoutMs / 60000} 分鐘都沒有上船，取消等待（要出海時在碼頭或船上再按一次開始）", false);
             return;
         }
 
@@ -449,6 +466,7 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
         if (i.Line != OceanLineState.LineIn)
         {
             lineInSince = -1;
+            ResetLineBlocked();
             return;
         }
 
@@ -458,8 +476,24 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
             return;
         }
 
-        if (now - lineInSince < IdleRecastMs || !i.CastAvailable || i.IsMoving || i.HookBusy)
+        if (now - lineInSince < IdleRecastMs)
             return;
+
+        // 刻意只提示不讓位：Yielded 把 LineIn 當成「你自己拋竿了」，讓位的下一拍就會回到這裡。
+        if (!i.CastAvailable || i.IsMoving || i.HookBusy)
+        {
+            if (lineBlockedSince < 0)
+                lineBlockedSince = now;
+            else if (!lineBlockedNoticed && now - lineBlockedSince > StartTimeoutMs)
+            {
+                lineBlockedNoticed = true;
+                Warn(@$"竿子收著超過 {StartTimeoutMs / 1000} 秒一直不能拋竿（釣餌用完、正在移動，或被別的動作卡住）。能拋竿時會自動補拋，你也可以自己拋竿");
+            }
+
+            return;
+        }
+
+        ResetLineBlocked();
         if (now - lastCastAt < CastRetryMs || TooLateToCast(i))
             return;
 
@@ -517,6 +551,13 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
         phaseSince = now;
         if (phase != OceanTripPhase.Fishing)
             lineInSince = -1;
+        ResetLineBlocked();
+    }
+
+    private void ResetLineBlocked()
+    {
+        lineBlockedSince = -1;
+        lineBlockedNoticed = false;
     }
 
     private void Note(string message)
@@ -525,12 +566,19 @@ public sealed class OceanTripMachine(IOceanTripEffects fx)
         fx.Log(message);
     }
 
+    private void Warn(string message)
+    {
+        LastNote = message;
+        fx.Warn(message);
+    }
+
     private void End(string reason, bool finished)
     {
         if (Phase == OceanTripPhase.Walking)
             fx.StopWalk();
         Phase = OceanTripPhase.Idle;
         ActiveZone = -1;
+        pendingRule = false;
         LastNote = reason;
         fx.Ended(reason, finished);
     }
