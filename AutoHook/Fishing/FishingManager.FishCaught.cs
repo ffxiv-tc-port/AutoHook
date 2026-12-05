@@ -106,7 +106,7 @@ public partial class FishingManager
                     //    多階段 preset 只要有一份被改名／沒匯入，就會停在這一階且沒有任何徵兆。
                     Service.PrintInfo(
                         @$"[換 preset] 找不到名為「{lastCatchCfg.PresetToSwap}」的 preset（由 {lastCatchCfg.Fish.Name} "
-                        + @$"觸發，目前在「{Presets.SelectedPreset?.PresetName ?? @"（未選取）"}」）。"
+                        + @$"觸發，目前在「{SelectedPresetLabel}」）。"
                         + @"多階段 preset 會停在這一階 —— 請確認同資料夾的每一份都匯入了、而且名字沒有被改過。");
                 }
                 else
@@ -128,7 +128,7 @@ public partial class FishingManager
                     ? @"已經在目標 preset 上了"
                     : ConditionEvaluator.Describe(swapConditions, ctx);
 
-                var line = @$"[換 preset] 尚未換階：目前「{Presets.SelectedPreset?.PresetName ?? @"（未選取）"}」"
+                var line = @$"[換 preset] 尚未換階：目前「{SelectedPresetLabel}」"
                            + @$"→ 目標「{lastCatchCfg.PresetToSwap}」，由 {lastCatchCfg.Fish.Name} 判斷｜{reason}";
 
                 if (line != _lastSwapDiagnostic)

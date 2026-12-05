@@ -54,7 +54,7 @@ public partial class FishingManager
                 return;
         }
 
-        ReportTriggerIssueOnce(@$"[規則] 換 preset 連鎖超過 {TriggerSwapCap} 次（規則互相觸發），這一輪停在「{Presets.SelectedPreset?.PresetName ?? @"（未選取）"}」。");
+        ReportTriggerIssueOnce(@$"[規則] 換 preset 連鎖超過 {TriggerSwapCap} 次（規則互相觸發），這一輪停在「{SelectedPresetLabel}」。");
     }
 
     private void RunTriggersOnce(ExtraConfig extraCfg)
@@ -79,7 +79,7 @@ public partial class FishingManager
             if (!current || (last && !TriggerSwapStillNeeded(trig)))
                 continue;
 
-            var line = @$"[規則] 「{Presets.SelectedPreset?.PresetName ?? @"（未選取）"}」第 {i + 1} 條成立："
+            var line = @$"[規則] 「{SelectedPresetLabel}」第 {i + 1} 條成立："
                        + ConditionEvaluator.Describe(trig.ConditionSet, ctx);
             if (line != _lastTriggerLine)
             {
@@ -91,15 +91,15 @@ public partial class FishingManager
         }
     }
 
-    private bool TriggerSwapStillNeeded(ExtraTrigger trig)
-    {
-        if (trig.SwapPreset && !string.IsNullOrEmpty(trig.PresetToSwap) && trig.PresetToSwap != @"-"
-            && Presets.SelectedPreset?.PresetName != trig.PresetToSwap)
-            return true;
+    private static bool TriggerSwapStillNeeded(ExtraTrigger trig)
+        => PresetSwapPending(trig) || (BaitSwapPending(trig) && PlayerRes.HasItem((uint)trig.BaitToSwap.Id) > 0);
 
-        return trig.SwapBait && trig.BaitToSwap.Id > 0 && !Service.BaitManager.IsBaitEquipped((uint)trig.BaitToSwap.Id)
-               && PlayerRes.HasItem((uint)trig.BaitToSwap.Id) > 0;
-    }
+    private static bool PresetSwapPending(ExtraTrigger trig)
+        => trig.SwapPreset && !string.IsNullOrEmpty(trig.PresetToSwap) && trig.PresetToSwap != @"-"
+           && Presets.SelectedPreset?.PresetName != trig.PresetToSwap;
+
+    private static bool BaitSwapPending(ExtraTrigger trig)
+        => trig.SwapBait && trig.BaitToSwap.Id > 0 && !Service.BaitManager.IsBaitEquipped((uint)trig.BaitToSwap.Id);
 
     private void ApplyTrigger(ExtraTrigger trig)
     {
@@ -116,13 +116,12 @@ public partial class FishingManager
             owner.ResetCounter();
         }
 
-        if (trig.SwapPreset && !string.IsNullOrEmpty(trig.PresetToSwap) && trig.PresetToSwap != @"-"
-            && Presets.SelectedPreset?.PresetName != trig.PresetToSwap)
+        if (PresetSwapPending(trig))
         {
             var preset = Presets.CustomPresets.FirstOrDefault(p => p.PresetName == trig.PresetToSwap);
             if (preset == null)
             {
-                ReportTriggerIssueOnce(@$"[規則] 找不到名為「{trig.PresetToSwap}」的 preset（目前在「{Presets.SelectedPreset?.PresetName ?? @"（未選取）"}」）。");
+                ReportTriggerIssueOnce(@$"[規則] 找不到名為「{trig.PresetToSwap}」的 preset（目前在「{SelectedPresetLabel}」）。");
             }
             else
             {
@@ -133,7 +132,7 @@ public partial class FishingManager
             }
         }
 
-        if (trig.SwapBait && trig.BaitToSwap.Id > 0 && !Service.BaitManager.IsBaitEquipped((uint)trig.BaitToSwap.Id))
+        if (BaitSwapPending(trig))
         {
             var result = Service.BaitManager.ChangeBait(trig.BaitToSwap);
             var line = @$"[規則] 換餌 → {trig.BaitToSwap.Name} (#{trig.BaitToSwap.Id})：{result}";

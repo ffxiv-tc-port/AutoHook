@@ -273,7 +273,10 @@ public partial class FishingManager : IDisposable
     /// </summary>
     private void LogBaitSwap(string trigger, int baitId, BaitManager.ChangeBaitReturn result)
         => Service.PrintInfo(@$"[換餌] {trigger} → {MultiString.GetItemName(baitId)} (#{baitId})：{result}"
-                             + @$"｜目前 preset「{Presets.SelectedPreset?.PresetName ?? @"（未選取）"}」");
+                             + @$"｜目前 preset「{SelectedPresetLabel}」");
+
+    /// <summary>診斷行用的目前 preset 名稱；沒選取時寫「（未選取）」。</summary>
+    private static string SelectedPresetLabel => Presets.SelectedPreset?.PresetName ?? @"（未選取）";
 
     private int GetCurrentBaitMoochId()
     {
