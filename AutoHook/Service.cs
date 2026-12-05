@@ -63,7 +63,12 @@ public class Service
         DefaultConfiguration = { TimeLimitMS = 5000 }
     }, "AutoHook");
 
-    
+    /// <summary>
+    /// 「送一次技能、UseAction 回 false 就下一幀再送」的單一任務設定：重試最多約 1.5 秒，
+    /// 逾時只丟這一步、不清掉整條佇列（預設 5 秒＋逾時中止整條佇列）。
+    /// </summary>
+    public static TaskManagerConfiguration BriefRetry() => new(timeLimitMS: 1500, abortOnTimeout: false);
+
     public static void Save()
     {
         Configuration.Save();

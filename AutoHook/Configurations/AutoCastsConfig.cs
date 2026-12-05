@@ -124,10 +124,10 @@ public class AutoCastsConfig
         // Make sure Salvage is disabled before chum
         
         Service.TaskManager.EnqueueDelay(40);
-        Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Chum));
+        Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Chum), Service.BriefRetry());
         
         // Recast Salvage a few ms's later, maybe 500 is enough?
         Service.TaskManager.EnqueueDelay(465);
-        Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Salvage));
+        Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Salvage), Service.BriefRetry());
     }
 }

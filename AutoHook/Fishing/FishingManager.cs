@@ -669,7 +669,7 @@ public partial class FishingManager : IDisposable
                 Service.Configuration.DelayBeforeCancelMax);
 
             Service.TaskManager.EnqueueDelay(delay);
-            Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Rest));
+            Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Rest), Service.BriefRetry());
             //_lastStep = FishingSteps.Reeling;
             LogNoHook(bite, timePassed, noHookReason);
             return;
