@@ -115,6 +115,16 @@ public partial class FishingManager : IDisposable
     /// <summary>咬鉤當下的餌（道具 id）；以小釣大／游動餌＝0。給 <see cref="CosmicMultiHookYield"/> 樣本，釣起時用完就清。</summary>
     private uint _lastBiteBait;
 
+    /// <summary>每竿量測欄位（拋竿／咬鉤快照、提鉤決定、咬鉤情境、咬鉤當下的餌）回到「這一竿還沒量到」。</summary>
+    private void ClearCastMeasurement()
+    {
+        _castSnapshot = default;
+        _biteSnapshot = default;
+        _lastHookDecision = null;
+        _lastBiteContext = (double.NaN, 0, false);
+        _lastBiteBait = 0;
+    }
+
     /// <summary>每拋一竿加一；給「同一竿只判一次」的判斷當鍵。</summary>
     internal static int CastSerial { get; private set; }
 
@@ -541,11 +551,8 @@ public partial class FishingManager : IDisposable
         _lureSuccess = false;
         CastSerial++;
 
+        ClearCastMeasurement();
         _castSnapshot = FishingSnapshot.Take();
-        _biteSnapshot = default;
-        _lastHookDecision = null;
-        _lastBiteContext = (double.NaN, 0, false);
-        _lastBiteBait = 0;
 
         // 純蒐證：重設「距拋竿／距上一則階梯訊息」的基準。不影響任何行為。
         LureLadderLog.OnCastStarted();
@@ -689,11 +696,7 @@ public partial class FishingManager : IDisposable
         var hookDecision = _lastHookDecision;
         var biteContext = _lastBiteContext;
         var biteBait = _lastBiteBait;
-        _lastBiteBait = 0;
-        _castSnapshot = default;
-        _biteSnapshot = default;
-        _lastHookDecision = null;
-        _lastBiteContext = (double.NaN, 0, false);
+        ClearCastMeasurement();
         if (!fromChat)
             CosmicCatchLog.Record(fishId, amount, large, size, collectible, biteType, castSnapshot, biteSnapshot, hookDecision);
         CosmicMultiHookYield.Record(biteType, biteContext.Seconds, biteContext.LureStacks, biteContext.Chum,
