@@ -1,5 +1,4 @@
 ﻿using System;
-using AutoHook.Classes;
 using AutoHook.Configurations;
 using System.Collections.Generic;
 using System.Linq;

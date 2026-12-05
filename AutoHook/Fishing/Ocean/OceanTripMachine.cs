@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 // 本檔假設與契約：出海垂釣整趟自動化的決策核心。不碰遊戲、不碰 Dalamud（離線探針直接連結本檔），
