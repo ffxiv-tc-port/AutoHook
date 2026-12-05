@@ -232,6 +232,13 @@ public partial class FishingManager : IDisposable
             return;
         }
 
+        // 被關或被暫停租約壓著時同理：拋出去之後沒有人提鉤。
+        if (!Service.Configuration.EffectivePluginEnabled)
+        {
+            NotifyStartBlocked();
+            return;
+        }
+
         if (!PlayerRes.IsCastAvailable())
         {
             Service.PrintChat(@"[AutoHook] You can't cast right now.");
@@ -275,6 +282,29 @@ public partial class FishingManager : IDisposable
 
         _lastStep = FishingSteps.StartedCasting;
         PlayerRes.CastActionNoDelay(IDs.Actions.Cast, ActionType.Action, @"拋竿");
+    }
+
+    private long _nextStartBlockedNoticeTick;
+
+    /// <summary>開始釣魚被擋下時，聊天欄說明是誰擋的（5 秒內只說一次，巨集連送不洗版）。</summary>
+    private void NotifyStartBlocked()
+    {
+        var now = Environment.TickCount64;
+        if (now < _nextStartBlockedNoticeTick)
+            return;
+        _nextStartBlockedNoticeTick = now + 5000;
+
+        string msg;
+        if (!Service.Configuration.PluginEnabled)
+            msg = @"AutoHook 目前是關閉的，這次開始釣魚沒有拋竿（/ahon 或設定視窗開啟後再試）。";
+        else
+        {
+            var owners = string.Join(@"、", PluginEnabledLeases.Snapshot().Where(x => x.Suppressing).Select(x => x.Owner));
+            msg = @$"AutoHook 正被其他插件暫停中（{(owners.Length == 0 ? @"?" : owners)}），這次開始釣魚沒有拋竿；暫停解除後再試。";
+        }
+
+        ChatQueue.Print(@"[AutoHook] " + msg);
+        Service.PrintInfo(@"[HookManager] " + msg);
     }
 
     /// <summary>
