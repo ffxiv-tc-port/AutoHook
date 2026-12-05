@@ -208,7 +208,7 @@ public static class CosmicDistinctSpecies
         Service.PrintInfo(
             @$"[HookManager] 湊種類型（任務#{ctx.Mission}）：{CosmicCatchLog.BiteLabel(bite)}" +
             @$" 拋竿後 {seconds.ToString(@"0.00", CultureInfo.InvariantCulture)} 秒，" +
-            @$"可能是還沒釣到的 {Names(maybe)}，照提（{HookLabel(hook)}）" +
+            @$"可能是還沒釣到的 {Names(maybe)}，照提（{FishingSnapshot.HookLabel(hook)}）" +
             @$"｜preset 原本歇竿：{skipReason ?? @"?"}" +
             (ctx.BaitExcluded.Count > 0 ? @$"｜這種餌釣不到（實測）：{Names(ctx.BaitExcluded)}" : string.Empty));
         return true;
@@ -264,11 +264,4 @@ public static class CosmicDistinctSpecies
 
     private static string Names(IEnumerable<uint> ids)
         => string.Join(@"／", ids.Select(id => @$"{MultiString.GetItemName(id)}(#{id})"));
-
-    private static string HookLabel(HookType hook) => hook switch
-    {
-        HookType.Precision => @"精準提鉤",
-        HookType.Powerful => @"強力提鉤",
-        _ => @"一般提鉤",
-    };
 }
