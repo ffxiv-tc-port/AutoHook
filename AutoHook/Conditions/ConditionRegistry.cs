@@ -268,21 +268,7 @@ public static class ConditionRegistry
     /// </list>
     /// </remarks>
     private static bool EvalBiteTimer(JObject? p, ConditionContext ctx)
-    {
-        var args = ConditionParams.GetRangeCompare(p);
-
-        // 沒設任何區間＝永遠成立（上游：ranges.Count == 0 → return true，注意這裡**不套用** inv）。
-        if (args.Ranges.Count == 0)
-            return true;
-
-        if (ctx.IgnoreBiteTimers)
-            return true;
-
-        if (ctx.BiteSeconds is not { } t)
-            return false;
-
-        return args.Apply(args.Contains(t));
-    }
+        => BiteSecondsInRanges(ConditionParams.GetRangeCompare(p), ctx);
 
     /// <summary>上游 <c>ChumTimerCD</c>：打窩生效中，且咬鉤秒數落在區間內。</summary>
     private static bool EvalChumTimer(JObject? p, ConditionContext ctx)
@@ -293,16 +279,19 @@ public static class ConditionRegistry
         if (!PlayerRes.HasStatus(IDs.Status.Chum))
             return args.Invert;
 
-        if (args.Ranges.Count == 0)
+        return BiteSecondsInRanges(args, ctx);
+    }
+
+    /// <summary>
+    /// 兩個咬鉤區間條件的共同尾段：沒設任何區間＝成立（上游：ranges.Count == 0 → return true，**不套用** inv）；
+    /// 本任務忽略時間窗＝成立；沒有咬鉤秒數＝不成立（不拿 0 當秒數去比）。
+    /// </summary>
+    private static bool BiteSecondsInRanges(ConditionParams.RangeCompare args, ConditionContext ctx)
+    {
+        if (args.Ranges.Count == 0 || ctx.IgnoreBiteTimers)
             return true;
 
-        if (ctx.IgnoreBiteTimers)
-            return true;
-
-        if (ctx.BiteSeconds is not { } t)
-            return false;
-
-        return args.Apply(args.Contains(t));
+        return ctx.BiteSeconds is { } t && args.Apply(args.Contains(t));
     }
 
     private static bool EvalStatusActive(JObject? p, ConditionContext ctx)

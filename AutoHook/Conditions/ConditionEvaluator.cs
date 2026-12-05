@@ -176,23 +176,16 @@ public static class ConditionEvaluator
             return @"（未設定條件）";
 
         var sb = new StringBuilder();
-        var groupJoin = set!.CombineMode == ConditionCombineMode.Any ? @" 或 " : @" 且 ";
+        var groupJoin = JoinWord(set!.CombineMode);
         var first = true;
 
-        foreach (var group in set.Groups)
+        foreach (var (group, active) in ActiveGroups(set))
         {
-            if (!group.Enabled)
-                continue;
-
-            var active = group.Conditions.Where(c => c.Enabled).ToList();
-            if (active.Count == 0)
-                continue;
-
             if (!first)
                 sb.Append(groupJoin);
             first = false;
 
-            var condJoin = group.CombineMode == ConditionCombineMode.Any ? @" 或 " : @" 且 ";
+            var condJoin = JoinWord(group.CombineMode);
             sb.Append(string.Join(condJoin,
                 active.Select(c => ConditionRegistry.DescribeShape(c.TypeId, c.Params))));
         }
@@ -218,23 +211,16 @@ public static class ConditionEvaluator
             return @"（含有不支援的條件，未求值）";
 
         var sb = new StringBuilder();
-        var groupJoin = set!.CombineMode == ConditionCombineMode.Any ? @" 或 " : @" 且 ";
+        var groupJoin = JoinWord(set!.CombineMode);
         var first = true;
 
-        foreach (var group in set.Groups)
+        foreach (var (group, active) in ActiveGroups(set))
         {
-            if (!group.Enabled)
-                continue;
-
-            var active = group.Conditions.Where(c => c.Enabled).ToList();
-            if (active.Count == 0)
-                continue;
-
             if (!first)
                 sb.Append(groupJoin);
             first = false;
 
-            var condJoin = group.CombineMode == ConditionCombineMode.Any ? @" 或 " : @" 且 ";
+            var condJoin = JoinWord(group.CombineMode);
             sb.Append('[');
             for (var i = 0; i < active.Count; i++)
             {
@@ -256,5 +242,21 @@ public static class ConditionEvaluator
         sb.Append(@" ⇒ ");
         sb.Append(EvaluateSet(set, ctx) ? @"成立" : @"不成立");
         return sb.ToString();
+    }
+
+    private static string JoinWord(ConditionCombineMode mode) => mode == ConditionCombineMode.Any ? @" 或 " : @" 且 ";
+
+    /// <summary>診斷文字只列啟用中、而且至少有一條啟用條件的群組。</summary>
+    private static IEnumerable<(ConditionGroup Group, List<Condition> Active)> ActiveGroups(ConditionSet set)
+    {
+        foreach (var group in set.Groups)
+        {
+            if (!group.Enabled)
+                continue;
+
+            var active = group.Conditions.Where(c => c.Enabled).ToList();
+            if (active.Count > 0)
+                yield return (group, active);
+        }
     }
 }
