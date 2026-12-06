@@ -645,9 +645,6 @@ Cela peut aider à éviter d'être en manque de PR pour utiliser Ferrage Précis
 
 Si vous voulez avoir une Pêche au vif automatique qui est spécifique à un certain type de poisson, désactiver cette option.</value>
   </data>
-  <data name="Support_me_on_Ko_fi" xml:space="preserve">
-    <value>Soutenez-moi sur Ko-fi</value>
-  </data>
   <data name="Complete" xml:space="preserve">
     <value>Terminé</value>
   </data>

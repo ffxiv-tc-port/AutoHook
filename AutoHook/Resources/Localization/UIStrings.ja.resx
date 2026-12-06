@@ -640,9 +640,6 @@
 
 特定の魚のみを自動で泳がせ釣りし、他の魚を無視したい場合はこのオプションを無効にしてカスタムプリセットを作成してください。</value>
   </data>
-  <data name="Support_me_on_Ko_fi" xml:space="preserve">
-    <value>Ko-Fiでサポート</value>
-  </data>
   <data name="Complete" xml:space="preserve">
     <value>完了</value>
   </data>

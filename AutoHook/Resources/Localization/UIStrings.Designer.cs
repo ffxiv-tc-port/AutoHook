@@ -3521,15 +3521,6 @@ namespace AutoHook.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Support me on Ko-fi.
-        /// </summary>
-        internal static string Support_me_on_Ko_fi {
-            get {
-                return ResourceManager.GetString("Support_me_on_Ko_fi", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Surface Slap.
         /// </summary>
         internal static string Surface_Slap {
@@ -4217,15 +4208,6 @@ namespace AutoHook.Resources.Localization {
         internal static string When_losing_spectral_current {
             get {
                 return ResourceManager.GetString("When_losing_spectral_current", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Support AutoHook.
-        /// </summary>
-        internal static string SupportAutoHook {
-            get {
-                return ResourceManager.GetString("SupportAutoHook", resourceCulture);
             }
         }
         

@@ -504,9 +504,6 @@ Si Auto Mooch (Global o Preset Personalizado) no está activado, se usara Cast n
   <data name="TabAutoCasts_DrawHeader_Guide_Collectables" xml:space="preserve">
     <value>Guía: Cómo auto aceptar Collectables</value>
   </data>
-  <data name="Support_me_on_Ko_fi" xml:space="preserve">
-    <value>Apóyame en Ko-fi</value>
-  </data>
   <data name="Complete" xml:space="preserve">
     <value>Completo</value>
   </data>

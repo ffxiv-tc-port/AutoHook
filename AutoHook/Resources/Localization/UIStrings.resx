@@ -645,9 +645,6 @@ If Auto Mooch (Global or Custom Preset) is not enabled, the line will be casted 
 
 If you want to Auto Mooch only a specific fish and ignore others, disable this option add use the Fish Caught tab.</value>
   </data>
-  <data name="Support_me_on_Ko_fi" xml:space="preserve">
-    <value>Support me on Ko-fi</value>
-  </data>
   <data name="Complete" xml:space="preserve">
     <value>Complete</value>
   </data>
@@ -1497,9 +1494,6 @@ You may also use the command /ahstart to start. Try making a macro with it!</val
   <data name="MovingFolder_" xml:space="preserve">
     <value>Moving folder:</value>
     <comment>Moving folder: FolderName</comment>
-  </data>
-  <data name="SupportAutoHook" xml:space="preserve">
-    <value>Support AutoHook</value>
   </data>
   <data name="MinorChanges" xml:space="preserve">
     <value>Minor Changes</value>

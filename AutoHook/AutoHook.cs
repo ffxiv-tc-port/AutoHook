@@ -75,7 +75,7 @@ public class AutoHook : IDalamudPlugin
         PunishLibMain.Init(pluginInterface, "AutoHook",
             new AboutPlugin()
             {
-                Developer = "InitialDet", Sponsor = "https://ko-fi.com/initialdet",
+                Developer = "InitialDet",
                 IconPath = LocalIconPath(pluginInterface)
             });
         Plugin = this;

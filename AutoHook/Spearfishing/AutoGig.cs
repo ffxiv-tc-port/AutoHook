@@ -93,8 +93,6 @@ internal class AutoGig : Window, IDisposable
         if (DrawUtil.Checkbox(UIStrings.CatchEverything, ref _gigCfg.CatchAll, UIStrings.IgnoresPresets))
             Service.Save();
 
-        PluginUi.ShowKofi();
-
         DrawUtil.DrawComboSelector(
             _gigCfg.Presets,
             preset => preset.PresetName,

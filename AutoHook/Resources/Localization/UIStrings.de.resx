@@ -648,9 +648,6 @@ Wenn Auto-Naturköder (Globales oder benutzerdefiniertes Preset) nicht aktiv ist
 
 Um nur einen speziellen Fisch automatisch zu ködern, schalte diese Einstellung aus und nutze den "Fische gefangen" Tab.</value>
   </data>
-  <data name="Support_me_on_Ko_fi" xml:space="preserve">
-    <value>Unterstütze mich auf Ko-fi</value>
-  </data>
   <data name="Complete" xml:space="preserve">
     <value>Vollständig</value>
   </data>

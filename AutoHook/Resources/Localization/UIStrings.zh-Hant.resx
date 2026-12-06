@@ -587,9 +587,6 @@
 
 如果你只想自動使用 以小釣大 釣特定的魚，而忽略其他的魚，就關閉這個選項，然後使用「已釣魚類」標籤。</value>
   </data>
-  <data name="Support_me_on_Ko_fi" xml:space="preserve">
-    <value>在 Ko-fi 上贊助</value>
-  </data>
   <data name="Complete" xml:space="preserve">
     <value>完成</value>
   </data>
@@ -1437,9 +1434,6 @@
   </data>
   <data name="RenamePreset" xml:space="preserve">
     <value>重新命名預設</value>
-  </data>
-  <data name="SupportAutoHook" xml:space="preserve">
-    <value>贊助 AutoHook</value>
   </data>
   <data name="MinorChanges" xml:space="preserve">
     <value>次要變更</value>

@@ -8,7 +8,6 @@ using PunishLib.ImGuiMethods;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -49,13 +48,6 @@ public class PluginUi : Window, IDisposable
 
         Flags |= ImGuiWindowFlags.NoScrollbar;
         Flags |= ImGuiWindowFlags.NoScrollWithMouse;
-
-        TitleBarButtons.Add(new()
-        {
-            Click = (m) => { OpenBrowser(@"https://ko-fi.com/initialdet"); },
-            Icon = FontAwesomeIcon.Heart,
-            ShowTooltip = () => ImGui.SetTooltip(UIStrings.SupportAutoHook),
-        });
     }
 
     public void Dispose()
@@ -416,27 +408,6 @@ public class PluginUi : Window, IDisposable
     public override void OnClose()
     {
         Service.Save();
-    }
-
-    public static void ShowKofi()
-    {
-        ImGui.SameLine();
-        ImGui.PushStyleColor(ImGuiCol.Button, 0xFF000000 | 0x005E5BFF);
-        ImGui.PushStyleColor(ImGuiCol.ButtonActive, 0xDD000000 | 0x005E5BFF);
-        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, 0xAA000000 | 0x005E5BFF);
-
-        if (ImGui.Button("Ko-fi"))
-        {
-            OpenBrowser(@"https://ko-fi.com/initialdet");
-        }
-
-        ImGui.PopStyleColor(3);
-    }
-
-
-    private static void OpenBrowser(string url)
-    {
-        Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
     }
 
     private bool _openChangelog = false;
