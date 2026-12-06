@@ -292,7 +292,7 @@ public static class DrawUtil
         {
             ImGui.SetNextItemWidth(190 * ImGuiHelpers.GlobalScale);
 
-            ImGui.InputTextWithHint("", UIStrings.Search_Hint, ref _filterText, 100);
+            ImGui.InputTextWithHint("##comboSelectorFilter", UIStrings.Search_Hint, ref _filterText, 100);
 
             ImGui.Separator();
 
@@ -331,7 +331,7 @@ public static class DrawUtil
         {
             ImGui.SetNextItemWidth(210 * ImGuiHelpers.GlobalScale);
 
-            ImGui.InputTextWithHint("", UIStrings.Search_Hint, ref _filterText, 100);
+            ImGui.InputTextWithHint("##comboPresetFilter", UIStrings.Search_Hint, ref _filterText, 100);
             
             ImGui.Separator();
 
