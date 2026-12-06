@@ -94,13 +94,19 @@ public class TabFishingPresets : BaseTab
             if (!table)
                 return;
 
+            // 所有欄位要在第一次 TableNextColumn 之前宣告，之後版面已鎖定。
             ImGui.TableSetupColumn($"###OptionColumn", ImGuiTableColumnFlags.WidthStretch, 2f);
+            ImGui.TableSetupColumn($"###PresetColumn", ImGuiTableColumnFlags.WidthStretch, 1f);
+
             ImGui.TableNextColumn();
             using (var left = ImRaii.Child($"###OptionSide"))
-                DrawPresetOptions(displayed);
+            {
+                if (left)
+                    DrawPresetOptions(displayed);
+            }
 
-            ImGui.TableSetupColumn($"###PresetColumn", ImGuiTableColumnFlags.WidthStretch, 1f);
             ImGui.TableNextColumn();
+            // 刻意不判 right：裡面會開資料夾對話框，子視窗被裁掉時也照舊處理。
             using (var right = ImRaii.Child($"###PresetSide"))
             {
                 DrawPresetButtons();

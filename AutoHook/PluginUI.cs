@@ -202,102 +202,109 @@ public class PluginUi : Window, IDisposable
         {
             using (var table = ImRaii.Table("###MainTable", 2, ImGuiTableFlags.Resizable))
             {
-                ImGui.TableSetupColumn("##LeftColumn", ImGuiTableColumnFlags.WidthFixed, ImGui.GetWindowWidth() / 3);
-
-                ImGui.TableNextColumn();
-
-                var regionSize = ImGui.GetContentRegionAvail();
-                ImGui.PushStyleVar(ImGuiStyleVar.SelectableTextAlign, new Vector2(0.5f, 0.5f));
-
-                using (var leftChild = ImRaii.Child($"###AhLeft", regionSize with { Y = topLeftSideHeight },
-                           false, ImGuiWindowFlags.NoDecoration))
+                if (table)
                 {
-                    if (ImGui.Selectable(UIStrings.StartActions))
-                        AutoHook.Plugin.HookManager.StartFishing();
+                    ImGui.TableSetupColumn("##LeftColumn", ImGuiTableColumnFlags.WidthFixed, ImGui.GetWindowWidth() / 3);
 
-                    // 診斷用途：被租約壓著時 logo 也要變灰，使用者才看得出「現在不會動」。
-                    var image = Service.Configuration.EffectivePluginEnabled ? "images/Fishy.png" : "images/Fishy_g.png";
-                    var imagePath = Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName!, image);
-                    using (var c = ImRaii.Child("logo", new(0, 125f.Scale())))
+                    ImGui.TableNextColumn();
+
+                    var regionSize = ImGui.GetContentRegionAvail();
+                    ImGui.PushStyleVar(ImGuiStyleVar.SelectableTextAlign, new Vector2(0.5f, 0.5f));
+
+                    using (var leftChild = ImRaii.Child($"###AhLeft", regionSize with { Y = topLeftSideHeight },
+                               false, ImGuiWindowFlags.NoDecoration))
                     {
-                        if (ThreadLoadImageHandler.TryGetTextureWrap(imagePath, out var logo))
+                        if (leftChild)
                         {
-                            ImGuiEx.LineCentered("###AHLogo", () =>
+                            if (ImGui.Selectable(UIStrings.StartActions))
+                                AutoHook.Plugin.HookManager.StartFishing();
+
+                            // 診斷用途：被租約壓著時 logo 也要變灰，使用者才看得出「現在不會動」。
+                            var image = Service.Configuration.EffectivePluginEnabled ? "images/Fishy.png" : "images/Fishy_g.png";
+                            var imagePath = Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName!, image);
+                            using (var c = ImRaii.Child("logo", new(0, 125f.Scale())))
                             {
-                                ImGui.Image(logo.Handle, new(125f.Scale(), 125f.Scale()));
-
-                                if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+                                if (c.Success && ThreadLoadImageHandler.TryGetTextureWrap(imagePath, out var logo))
                                 {
-                                    // 使用者自己動了這個設定 ⇒ 他的選擇重新成為權威。
-                                    IpcConfigOverrides.Clear(IpcConfigOverrides.PluginEnabledKey);
-                                    Service.Configuration.PluginEnabled = !Service.Configuration.PluginEnabled;
+                                    ImGuiEx.LineCentered("###AHLogo", () =>
+                                    {
+                                        ImGui.Image(logo.Handle, new(125f.Scale(), 125f.Scale()));
+
+                                        if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+                                        {
+                                            // 使用者自己動了這個設定 ⇒ 他的選擇重新成為權威。
+                                            IpcConfigOverrides.Clear(IpcConfigOverrides.PluginEnabledKey);
+                                            Service.Configuration.PluginEnabled = !Service.Configuration.PluginEnabled;
+                                        }
+
+                                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                                            Service.OpenConsole = !Service.OpenConsole;
+
+
+                                        if (ImGui.IsItemHovered())
+                                        {
+                                            ImGui.BeginTooltip();
+                                            ImGui.Text(UIStrings.ClickToToggle);
+                                            ImGui.EndTooltip();
+                                        }
+                                    });
                                 }
+                            }
 
-                                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-                                    Service.OpenConsole = !Service.OpenConsole;
+                            ImGui.Spacing();
+                            ImGui.Separator();
 
+                            foreach (var tab in _tabs)
+                            {
+                                if (tab.Enabled == false) continue;
 
-                                if (ImGui.IsItemHovered())
+                                if (ImGui.Selectable($"{tab.TabName}###{tab.TabName}Main", _selectedTab == tab.Type))
                                 {
-                                    ImGui.BeginTooltip();
-                                    ImGui.Text(UIStrings.ClickToToggle);
-                                    ImGui.EndTooltip();
+                                    _selectedTab = tab.Type;
                                 }
-                            });
-                        }
-                    }
-
-                    ImGui.Spacing();
-                    ImGui.Separator();
-
-                    foreach (var tab in _tabs)
-                    {
-                        if (tab.Enabled == false) continue;
-
-                        if (ImGui.Selectable($"{tab.TabName}###{tab.TabName}Main", _selectedTab == tab.Type))
-                        {
-                            _selectedTab = tab.Type;
-                        }
-                    }
+                            }
 
 #if (DEBUG)
-                    if (ImGui.Selectable($"{debug.TabName}###{debug.TabName}Main",
-                            _selectedTab == debug.Type))
-                    {
-                        _selectedTab = OpenWindow.Debug;
-                    }
+                            if (ImGui.Selectable($"{debug.TabName}###{debug.TabName}Main",
+                                    _selectedTab == debug.Type))
+                            {
+                                _selectedTab = OpenWindow.Debug;
+                            }
 #endif
                     
-                    if (ImGui.Selectable($"{UIStrings.AboutTab}", _selectedTab == null))
-                    {
-                        _selectedTab = OpenWindow.About;
+                            if (ImGui.Selectable($"{UIStrings.AboutTab}", _selectedTab == null))
+                            {
+                                _selectedTab = OpenWindow.About;
+                            }
+
+                            if (ImGui.Selectable($"{UIStrings.Changelog}", _selectedTab == null))
+                            {
+                                _openChangelog = !_openChangelog;
+                            }
+                        }
                     }
 
-                    if (ImGui.Selectable($"{UIStrings.Changelog}", _selectedTab == null))
-                    {
-                        _openChangelog = !_openChangelog;
-                    }
-                }
+                    ImGui.PopStyleVar();
 
-                ImGui.PopStyleVar();
-
-                ImGui.TableNextColumn();
-                using (var rightChild = ImRaii.Child($"###AhRight", Vector2.Zero, false))
-                {
-                    if (_selectedTab == OpenWindow.About)
-                        AboutTab.Draw("AutoHook");
-                    else if (_selectedTab == OpenWindow.Debug)
+                    ImGui.TableNextColumn();
+                    // 刻意不判 rightChild：分頁標頭會開獨立視窗（預設集產生器），子視窗被裁掉時也照畫。
+                    using (var rightChild = ImRaii.Child($"###AhRight", Vector2.Zero, false))
                     {
-                        debug.DrawHeader();
-                        debug.Draw();
-                    }
-                    else
-                    {
-                        var tab = _tabs.FirstOrDefault(x => x.Type == _selectedTab);
-                        if (tab != null)
+                        if (_selectedTab == OpenWindow.About)
+                            AboutTab.Draw("AutoHook");
+                        else if (_selectedTab == OpenWindow.Debug)
                         {
-                            tab.DrawHeader();
-                            tab.Draw();
+                            debug.DrawHeader();
+                            debug.Draw();
+                        }
+                        else
+                        {
+                            var tab = _tabs.FirstOrDefault(x => x.Type == _selectedTab);
+                            if (tab != null)
+                            {
+                                tab.DrawHeader();
+                                tab.Draw();
+                            }
                         }
                     }
                 }
@@ -474,24 +481,27 @@ public class PluginUi : Window, IDisposable
 
                 using (var item = ImRaii.Child("###old_versions", new Vector2(0, 0), true))
                 {
-                    for (var i = 1; i < changes.Count; i++)
+                    if (item)
                     {
-                        if (!ImGui.TreeNode($"{changes[i].VersionNumber}"))
-                            continue;
-
-                        foreach (var mainChange in changes[i].Main)
-                            ImGui.TextWrapped($"- {mainChange}");
-
-                        if (changes[i].Minor.Count > 0)
+                        for (var i = 1; i < changes.Count; i++)
                         {
-                            ImGui.Spacing();
-                            ImGui.TextWrapped(UIStrings.MinorChanges);
+                            if (!ImGui.TreeNode($"{changes[i].VersionNumber}"))
+                                continue;
 
-                            foreach (var minorChange in changes[i].Minor)
-                                ImGui.TextWrapped($"- {minorChange}");
+                            foreach (var mainChange in changes[i].Main)
+                                ImGui.TextWrapped($"- {mainChange}");
+
+                            if (changes[i].Minor.Count > 0)
+                            {
+                                ImGui.Spacing();
+                                ImGui.TextWrapped(UIStrings.MinorChanges);
+
+                                foreach (var minorChange in changes[i].Minor)
+                                    ImGui.TextWrapped($"- {minorChange}");
+                            }
+
+                            ImGui.TreePop();
                         }
-
-                        ImGui.TreePop();
                     }
                 }
             }

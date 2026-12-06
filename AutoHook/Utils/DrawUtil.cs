@@ -104,25 +104,17 @@ public static class DrawUtil
         return clicked;
     }
 
+    // 對齊按鈕列的文字。不用透明 Button("") 墊高：空標籤的 ID 等於 ID 堆疊頂端，
+    // 在視窗根層會撞到視窗自己的 ID（ImGui 斷言）；AlignTextToFramePadding 給同樣的行高與基線。
     public static void TextV(string s)
     {
-        var cur = ImGui.GetCursorPos();
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0);
-        ImGui.Button("");
-        ImGui.PopStyleVar();
-        ImGui.SameLine();
-        ImGui.SetCursorPos(cur);
+        ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted(s);
     }
 
     public static void Info(string text)
     {
-        var cur = ImGui.GetCursorPos();
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0);
-        ImGui.Button("");
-        ImGui.PopStyleVar();
-        ImGui.SameLine(0, 1);
-        ImGui.SetCursorPos(cur);
+        ImGui.AlignTextToFramePadding();
         ImGui.PushFont(UiBuilder.IconFont);
         ImGui.TextDisabled(FontAwesomeIcon.QuestionCircle.ToIconString());
         ImGui.PopFont();
@@ -306,19 +298,22 @@ public static class DrawUtil
 
             using (var child = ImRaii.Child("###ComboSelector", new Vector2(0, 100 * ImGuiHelpers.GlobalScale), false))
             {
-                foreach (var item in itemList)
+                if (child)
                 {
-                    var itemName = getItemName(item) ?? $"Error, Try renaming";
-
-                    if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
-                        continue;
-
-                    if (ImGui.Selectable(itemName, false))
+                    foreach (var item in itemList)
                     {
-                        ImGui.CloseCurrentPopup();
-                        onSelect(item);
-                        _filterText = "";
-                        Service.Save();
+                        var itemName = getItemName(item) ?? $"Error, Try renaming";
+
+                        if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
+                            continue;
+
+                        if (ImGui.Selectable(itemName, false))
+                        {
+                            ImGui.CloseCurrentPopup();
+                            onSelect(item);
+                            _filterText = "";
+                            Service.Save();
+                        }
                     }
                 }
             }
@@ -342,33 +337,36 @@ public static class DrawUtil
 
             using (var child = ImRaii.Child("###ComboPreset", new Vector2(0, 100 * ImGuiHelpers.GlobalScale), false))
             {
-                if (ImGui.Selectable(UIStrings.Disabled, presetList.SelectedPreset == null))
+                if (child)
                 {
-                    Service.Save();
-                    presetList.SelectedPreset = null;
-                    ImGui.CloseCurrentPopup();
-                }
-
-                foreach (var item in presetList.PresetList)
-                {
-                    using var id = ImRaii.PushId(item.UniqueId.ToString());
-                    var itemName = item.PresetName ?? $"Error, Try renaming";
-                    
-                    if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
-                        continue;
-
-                    var color = selectedPreset?.PresetName == itemName
-                        ? ImGuiColors.DalamudYellow
-                        : ImGuiColors.DalamudWhite;
-                    
-                    using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
+                    if (ImGui.Selectable(UIStrings.Disabled, presetList.SelectedPreset == null))
                     {
-                        if (ImGui.Selectable(itemName, false))
+                        Service.Save();
+                        presetList.SelectedPreset = null;
+                        ImGui.CloseCurrentPopup();
+                    }
+
+                    foreach (var item in presetList.PresetList)
+                    {
+                        using var id = ImRaii.PushId(item.UniqueId.ToString());
+                        var itemName = item.PresetName ?? $"Error, Try renaming";
+                    
+                        if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
+                            continue;
+
+                        var color = selectedPreset?.PresetName == itemName
+                            ? ImGuiColors.DalamudYellow
+                            : ImGuiColors.DalamudWhite;
+                    
+                        using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
                         {
-                            presetList.SelectedGuid = item.UniqueId.ToString();
-                            _filterText = "";
-                            Service.Save();
-                            ImGui.CloseCurrentPopup();
+                            if (ImGui.Selectable(itemName, false))
+                            {
+                                presetList.SelectedGuid = item.UniqueId.ToString();
+                                _filterText = "";
+                                Service.Save();
+                                ImGui.CloseCurrentPopup();
+                            }
                         }
                     }
                 }
