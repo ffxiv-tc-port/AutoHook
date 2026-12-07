@@ -1,4 +1,5 @@
 ﻿using AutoHook.Data;
+using ECommons.ImGuiMethods;
 using AutoHook.Resources.Localization;
 using AutoHook.Spearfishing.Struct;
 using AutoHook.Utils;
@@ -99,11 +100,11 @@ internal class AutoGig : Window, IDisposable
             _gigCfg.SelectedPreset?.PresetName ?? UIStrings.None,
             gig => _gigCfg.SelectedPreset = gig);
         
-        ImGui.SetNextItemWidth(90);
+        ImGui.SetNextItemWidth(90f.Scale());
         if (selectedPreset != null)
         {
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(90);
+            ImGui.SetNextItemWidth(90f.Scale());
             if (ImGui.InputInt(UIStrings.Hitbox + @" ", ref selectedPreset.HitboxSize))
             {
                 selectedPreset.HitboxSize = Math.Max(0, Math.Min(selectedPreset.HitboxSize, 300));

@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -262,7 +263,7 @@ public class TabSettings : BaseTab
         ref var min = ref Service.Configuration.DelayBetweenHookMin;
         ref var max = ref Service.Configuration.DelayBetweenHookMax;
 
-        ImGui.SetNextItemWidth(45 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(45f.Scale());
         if (ImGui.InputInt(UIStrings.DrawConfigs_Min_, ref min,0))
         {
             min = Math.Clamp(min, 0, max);
@@ -271,7 +272,7 @@ public class TabSettings : BaseTab
 
         ImGui.SameLine();
 
-        ImGui.SetNextItemWidth(45 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(45f.Scale());
         if (ImGui.InputInt(UIStrings.DrawConfigs_Max_, ref max, 0))
         {
             max = Math.Clamp(max, min, 9999);
@@ -290,7 +291,7 @@ public class TabSettings : BaseTab
         ref var min = ref Service.Configuration.DelayBetweenCastsMin;
         ref var max = ref Service.Configuration.DelayBetweenCastsMax;
         
-        ImGui.SetNextItemWidth(45 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(45f.Scale());
         if (ImGui.InputInt(UIStrings.DrawConfigs_Min_, ref min, 0))
         {
             min = Math.Clamp(min, 0, max);
@@ -298,7 +299,7 @@ public class TabSettings : BaseTab
         }
 
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(45 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(45f.Scale());
         if (ImGui.InputInt(UIStrings.DrawConfigs_Max_, ref max, 0))
         {
             max = Math.Clamp(max, min, 9999);
@@ -319,7 +320,7 @@ public class TabSettings : BaseTab
         ref var min = ref Service.Configuration.DelayBeforeCancelMin;
         ref var max = ref Service.Configuration.DelayBeforeCancelMax;
         
-        ImGui.SetNextItemWidth(45 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(45f.Scale());
         if (ImGui.InputInt(UIStrings.DrawConfigs_Min_, ref min, 0))
         {
             min = Math.Clamp(min, 0, max);
@@ -327,7 +328,7 @@ public class TabSettings : BaseTab
         }
 
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(45 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(45f.Scale());
         if (ImGui.InputInt(UIStrings.DrawConfigs_Max_, ref max, 0))
         {
             max = Math.Clamp(max, min, 9999);
@@ -339,7 +340,7 @@ public class TabSettings : BaseTab
 
     private void DrawLanguageSelector()
     {
-        ImGui.SetNextItemWidth(55);
+        ImGui.SetNextItemWidth(55f.Scale());
         var languages = new List<string>
         {
             @"en",

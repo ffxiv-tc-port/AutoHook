@@ -1,3 +1,4 @@
+using ECommons.ImGuiMethods;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -140,7 +141,7 @@ public class TabWeather : BaseTab
         if (!table)
             return;
 
-        ImGui.TableSetupColumn(@"開始於", ImGuiTableColumnFlags.WidthFixed, 140f);
+        ImGui.TableSetupColumn(@"開始於", ImGuiTableColumnFlags.WidthFixed, 140f.Scale());
         ImGui.TableSetupColumn(@"天氣", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableHeadersRow();
 
@@ -183,7 +184,7 @@ public class TabWeather : BaseTab
     {
         ImGui.TextColored(ImGuiColors.DalamudViolet, @"有天氣或時間條件的魚");
 
-        ImGui.SetNextItemWidth(240f);
+        ImGui.SetNextItemWidth(240f.Scale());
         ImGui.InputTextWithHint(@"###AhWeatherFishFilter", @"輸入魚名過濾（留空＝看目前餌能釣的）", ref _filter, 64);
 
         var bait = Service.BaitManager.CurrentBaitSwimBait;
@@ -203,12 +204,12 @@ public class TabWeather : BaseTab
 
         using var table = ImRaii.Table(@"###AhFishWindows", 3,
             ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.ScrollY,
-            new System.Numerics.Vector2(0, 260f));
+            new System.Numerics.Vector2(0, 260f).Scale());
         if (!table)
             return;
 
         ImGui.TableSetupColumn(@"魚", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn(@"狀態", ImGuiTableColumnFlags.WidthFixed, 150f);
+        ImGui.TableSetupColumn(@"狀態", ImGuiTableColumnFlags.WidthFixed, 150f.Scale());
         ImGui.TableSetupColumn(@"條件", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableHeadersRow();
 

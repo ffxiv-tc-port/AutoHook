@@ -1,3 +1,4 @@
+using ECommons.ImGuiMethods;
 using AutoHook.Conditions;
 using AutoHook.Data;
 using AutoHook.Utils;
@@ -18,6 +19,9 @@ namespace AutoHook.Classes;
 
 public abstract class BaseActionCast
 {
+    // GP 按鈕欄的起點：上游舊公式在出廠字級排出 266.67，保留這個寬度，只改成照字級放大一次（舊式把 GlobalScale 乘了兩次）。
+    private static float GpColumnX => (200f * 4f / 3f).Scale();
+
     protected BaseActionCast(string name, uint id, ActionType actionType = ActionType.Action)
     {
         Name = name;
@@ -144,7 +148,7 @@ public abstract class BaseActionCast
             var x = ImGui.GetCursorPosX();
             if (ImGui.TreeNodeEx(@$"{GetName()}", ImGuiTreeNodeFlags.FramePadding))
             {
-                ImGui.SameLine(200 * ImGui.GetIO().FontGlobalScale * (ImGui.GetFontSize() / 12f));
+                ImGui.SameLine(GpColumnX);
                 DrawGpThreshold();
                 DrawUpDownArrows(availableActs);
                 ImGui.SetCursorPosX(x);
@@ -156,7 +160,7 @@ public abstract class BaseActionCast
             }
             else
             {
-                ImGui.SameLine(200 * ImGui.GetIO().FontGlobalScale * (ImGui.GetFontSize() / 12f));
+                ImGui.SameLine(GpColumnX);
                 DrawGpThreshold();
                 DrawUpDownArrows(availableActs);
             }
@@ -169,9 +173,9 @@ public abstract class BaseActionCast
                 Service.Save();
             }
 
-            ImGui.SameLine(0, 28);
+            ImGui.SameLine(0, 28f.Scale());
             ImGui.Text(@$"{GetName()}");
-            ImGui.SameLine(200 * ImGui.GetIO().FontGlobalScale * (ImGui.GetFontSize() / 12f));
+            ImGui.SameLine(GpColumnX);
             DrawGpThreshold();
             DrawUpDownArrows(availableActs);
         }
@@ -246,7 +250,7 @@ public abstract class BaseActionCast
 
         if (ImGui.BeginPopup(@"gp_cfg"))
         {
-            using (var item = ImRaii.Child("###gp_cfg2", new Vector2(175, 125), true))
+            using (var item = ImRaii.Child("###gp_cfg2", new Vector2(175, 125).Scale(), true))
             {
                 if (ImGui.Button(@" X "))
                     ImGui.CloseCurrentPopup();
@@ -274,7 +278,7 @@ public abstract class BaseActionCast
 
                 //ImGui.SameLine();
 
-                ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(100f.Scale());
                 if (ImGui.InputInt(UIStrings.GP, ref GpThreshold, 1, 1))
                 {
                     GpThreshold = Math.Max(GpThreshold, 0);

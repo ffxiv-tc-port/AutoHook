@@ -419,7 +419,7 @@ public class PluginUi : Window, IDisposable
         var text = UIStrings.Changelog;
         ImGui.SetCursorPosX(ImGui.GetWindowWidth() - ImGuiHelpers.GetButtonSize(text).X - 5);
 
-        ImGui.SetNextItemWidth(400);
+        ImGui.SetNextItemWidth(400f.Scale());
         if (ImGui.Begin($"{text}", ref _openChangelog))
         {
             var changes = PluginChangelog.Versions;

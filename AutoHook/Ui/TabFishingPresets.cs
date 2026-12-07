@@ -65,7 +65,7 @@ public class TabFishingPresets : BaseTab
     private void DrawPresetGenTab()
     {
         ImGui.PushID(@"PresetGen");
-        ImGui.SetNextItemWidth(500);
+        ImGui.SetNextItemWidth(500f.Scale());
         if (ImGui.Begin(UIStrings.PresetGen, ref OpenPresetGen, ImGuiWindowFlags.AlwaysUseWindowPadding))
             PresetCreator.DrawPresetGenerator();
 
@@ -379,7 +379,7 @@ public class TabFishingPresets : BaseTab
         var color = selected ? ImGuiColors.DalamudOrange : ImGuiColors.DalamudWhite;
 
         // Indent to show hierarchy
-        ImGui.Indent(10);
+        ImGui.Indent(10f.Scale());
 
         using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
         {
@@ -397,7 +397,7 @@ public class TabFishingPresets : BaseTab
             }
         }
 
-        ImGui.Unindent(10);
+        ImGui.Unindent(10f.Scale());
 
         if (!Filtering && ImGui.BeginDragDropSource())
         {
@@ -626,7 +626,7 @@ public class TabFishingPresets : BaseTab
                             }
                         }
 
-                        ImGui.Indent(10);
+                        ImGui.Indent(10f.Scale());
 
                         foreach (var preset in _tempImportFolder.Value.Presets)
                         {
@@ -645,7 +645,7 @@ public class TabFishingPresets : BaseTab
                             if (_renamePresetId == preset.UniqueId)
                             {
                                 // Show input field for renaming
-                                ImGui.SetNextItemWidth(200);
+                                ImGui.SetNextItemWidth(200f.Scale());
                                 if (ImGui.InputText("##renameField", ref _tempImportName, 100, 
                                     ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
                                 {
@@ -682,13 +682,13 @@ public class TabFishingPresets : BaseTab
                             ImGui.PopID();
                         }
 
-                        ImGui.Unindent(10);
+                        ImGui.Unindent(10f.Scale());
                         ImGui.TreePop();
                     }
 
                     ImGui.Separator();
 
-                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0).Scale()))
                     {
                         // Count how many presets are actually selected for import
                         int selectedCount = _tempImportFolder.Value.Presets.Count(p => _selectedPresetsForImport[p.UniqueId]);
@@ -732,7 +732,7 @@ public class TabFishingPresets : BaseTab
 
                     ImGui.SameLine();
 
-                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
                     {
                         _tempImportFolder = null;
                         _selectedPresetsForImport = null;
@@ -754,7 +754,7 @@ public class TabFishingPresets : BaseTab
                     if (ImGui.InputText(UIStrings.PresetName, ref name, 64, ImGuiInputTextFlags.AutoSelectAll))
                         _tempImportPreset.RenamePreset(name);
 
-                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0).Scale()))
                     {
                         Service.Save();
                         _basePreset.AddNewPreset(_tempImportPreset);
@@ -766,7 +766,7 @@ public class TabFishingPresets : BaseTab
 
                     ImGui.SameLine();
 
-                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
                     {
                         ImGui.CloseCurrentPopup();
                     }
@@ -784,7 +784,7 @@ public class TabFishingPresets : BaseTab
     {
         ImGui.OpenPopup(UIStrings.CreateNewFolder);
 
-        ImGui.SetNextWindowSize(new Vector2(300, 120));
+        ImGui.SetNextWindowSize(new Vector2(300, 120).Scale());
         if (ImGui.BeginPopupModal(UIStrings.CreateNewFolder, ref promptingForFolderName, ImGuiWindowFlags.NoResize))
         {
             ImGui.Text(UIStrings.FolderNameHint);
@@ -795,7 +795,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.Spacing();
 
-            if (ImGui.Button(UIStrings.Create, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.Create, new Vector2(120, 0).Scale()))
             {
                 if (!string.IsNullOrWhiteSpace(newFolderName))
                 {
@@ -807,7 +807,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.SameLine();
 
-            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
             {
                 newFolderName = string.Empty;
                 promptingForFolderName = false;
@@ -821,7 +821,7 @@ public class TabFishingPresets : BaseTab
     {
         ImGui.OpenPopup(UIStrings.RenameFolder);
 
-        ImGui.SetNextWindowSize(new Vector2(300, 120));
+        ImGui.SetNextWindowSize(new Vector2(300, 120).Scale());
         bool isOpen = true;
         if (ImGui.BeginPopupModal(UIStrings.RenameFolder, ref isOpen, ImGuiWindowFlags.NoResize))
         {
@@ -833,7 +833,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.Spacing();
 
-            if (ImGui.Button(UIStrings.Rename, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.Rename, new Vector2(120, 0).Scale()))
             {
                 if (!string.IsNullOrWhiteSpace(renameFolderName) && renameFolderId.HasValue)
                 {
@@ -850,7 +850,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.SameLine();
 
-            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
             {
                 renameFolderName = string.Empty;
                 renameFolderId = null;

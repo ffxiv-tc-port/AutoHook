@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using System.ComponentModel;
 using AutoHook.Classes.AutoCasts;
 using AutoHook.Enums;
@@ -309,7 +310,7 @@ public class BaseHookset
                 ImGuiTreeNodeFlags.FramePadding | ImGuiTreeNodeFlags.AllowItemOverlap))
         {
             ImGui.TextColored(ImGuiColors.DalamudYellow, UIStrings.TimeoutOption);
-            ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(100f.Scale());
             if (ImGui.InputDouble(UIStrings.TimeLimit, ref TimeoutMax, .1, 1, @"%.1f%"))
             {
                 switch (TimeoutMax)
@@ -332,7 +333,7 @@ public class BaseHookset
             ImGui.SameLine();
             ImGuiComponents.HelpMarker($"{UIStrings.TimeoutHelpText}\n\n{UIStrings.DoesntHaveAffectUnderChum}");
 
-            ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(100f.Scale());
             if (ImGui.InputDouble(UIStrings.ChumTimeLimit, ref ChumTimeoutMax, .1, 1, @"%.1f%"))
             {
                 switch (ChumTimeoutMax)
@@ -373,7 +374,7 @@ public class BaseHookset
         DrawUtil.DrawCheckboxTree(UIStrings.StopAfterHooking, ref StopAfterCaught,
             () =>
             {
-                ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(100f.Scale());
                 if (ImGui.InputInt(UIStrings.TimeS, ref StopAfterCaughtLimit))
                 {
                     if (StopAfterCaughtLimit < 1)

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using ECommons.ImGuiMethods;
 using AutoHook.Enums;
 using AutoHook.Resources.Localization;
 using AutoHook.Utils;
@@ -192,7 +193,7 @@ public class BaseBiteConfig
     private void SetupTimer(ref double minTimeDelay, ref double maxTimeDelay)
     {
         
-        ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(100f.Scale());
         if (ImGui.InputDouble(UIStrings.MinWait, ref minTimeDelay, .1, 1, @"%.1f%"))
         {
             switch (minTimeDelay)
@@ -211,7 +212,7 @@ public class BaseBiteConfig
         ImGui.SameLine();
         ImGuiComponents.HelpMarker($"{UIStrings.HelpMarkerMinWaitTimer}\n\n{UIStrings.DoesntHaveAffectUnderChum}");
 
-        ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(100f.Scale());
         if (ImGui.InputDouble(UIStrings.MaxWait, ref maxTimeDelay, .1, 1, @"%.1f%"))
         {
             switch (maxTimeDelay)

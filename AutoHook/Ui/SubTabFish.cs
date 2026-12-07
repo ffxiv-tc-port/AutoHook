@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using ECommons.ImGuiMethods;
 using System.Linq;
 using System.Numerics;
 using AutoHook.Classes;
@@ -194,7 +195,7 @@ public class SubTabFish
                 DrawUtil.DrawWordWrappedString(UIStrings.AfterBeingCaught);
 
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(90 * ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(90f.Scale());
                 if (ImGui.InputInt(UIStrings.TimeS, ref fishConfig.SwapBaitCount))
                 {
                     if (fishConfig.SwapBaitCount < 1)
@@ -262,7 +263,7 @@ public class SubTabFish
                 DrawUtil.DrawWordWrappedString(UIStrings.AfterBeingCaught);
 
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(90 * ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(90f.Scale());
                 if (ImGui.InputInt(UIStrings.TimeS, ref fishConfig.SwapPresetCount))
                 {
                     if (fishConfig.SwapPresetCount < 1)
@@ -283,7 +284,7 @@ public class SubTabFish
         DrawUtil.DrawCheckboxTree(UIStrings.Stop_After_Caught, ref fishConfig.StopAfterCaught,
             () =>
             {
-                ImGui.SetNextItemWidth(90 * ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(90f.Scale());
                 if (ImGui.InputInt(UIStrings.TimeS, ref fishConfig.StopAfterCaughtLimit))
                 {
                     if (fishConfig.StopAfterCaughtLimit < 1)

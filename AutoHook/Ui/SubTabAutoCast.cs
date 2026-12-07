@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using System.Collections.Generic;
 using System.Linq;
 using AutoHook.Classes;
@@ -111,7 +112,7 @@ public class SubTabAutoCast
             var startTime = acCfg.StartTime.ToString(@"HH:mm");
             var endTime = acCfg.EndTime.ToString(@"HH:mm");
 
-            ImGui.PushItemWidth(40 * ImGuiHelpers.GlobalScale);
+            ImGui.PushItemWidth(40f.Scale());
             var startTimeGui = ImGui.InputText(@$"{UIStrings.AutoCastStartTime}", ref startTime, 5,
                 ImGuiInputTextFlags.EnterReturnsTrue);
             ImGui.PopItemWidth();
@@ -121,7 +122,7 @@ public class SubTabAutoCast
                 Service.Save();
             }
 
-            ImGui.PushItemWidth(40 * ImGuiHelpers.GlobalScale);
+            ImGui.PushItemWidth(40f.Scale());
             var endTimeGui = ImGui.InputText(@$"{UIStrings.AutoCastEndTime}", ref endTime, 5,
                 ImGuiInputTextFlags.EnterReturnsTrue);
             ImGui.PopItemWidth();

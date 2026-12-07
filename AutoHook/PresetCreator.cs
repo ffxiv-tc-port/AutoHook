@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using System.Collections.Generic;
 using System.Linq;
 using AutoHook.Classes;
@@ -46,7 +47,7 @@ public class PresetCreator
             item => SetSelectedFish(item));
 
         DrawUtil.TextV("Preset Name: ");
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
         if (ImGui.InputTextWithHint("###input", $"Auto - {_selectedTargetFish?.Name ?? "Preset Name"}",
                 ref _newPresetName, 64, ImGuiInputTextFlags.AutoSelectAll))
         {

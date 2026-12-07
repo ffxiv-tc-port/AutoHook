@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using AutoHook.Classes;
 using AutoHook.Configurations;
 using AutoHook.Enums;
@@ -169,7 +170,7 @@ public class SubTabExtra
     {
         ImGui.PushID(@"anglers_art");
         ImGui.TextColored(ImGuiColors.DalamudYellow, UIStrings.WhenAnglersAt);
-        ImGui.SetNextItemWidth(90 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(90f.Scale());
         if (ImGui.InputInt(UIStrings.StacksOrMore, ref config.AnglerStackQtd))
         {
             config.AnglerStackQtd = Math.Clamp(config.AnglerStackQtd, 0, 10);

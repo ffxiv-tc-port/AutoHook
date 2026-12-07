@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using AutoHook.Classes;
 using AutoHook.Configurations;
 using AutoHook.Enums;
@@ -90,7 +91,7 @@ internal class TabAutoGig : BaseTab
 
                 ImGui.SameLine();
 
-                ImGui.SetNextItemWidth(90);
+                ImGui.SetNextItemWidth(90f.Scale());
                 if (ImGui.InputInt(UIStrings.GigHitbox, ref selectedPreset.HitboxSize))
                 {
                     selectedPreset.HitboxSize = Math.Max(0, Math.Min(selectedPreset.HitboxSize, 300));

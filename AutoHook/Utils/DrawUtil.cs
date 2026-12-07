@@ -55,7 +55,7 @@ public static class DrawUtil
 
         ImGui.SameLine();
 
-        ImGui.PushItemWidth(fieldWidth * ImGuiHelpers.GlobalScale);
+        ImGui.PushItemWidth(fieldWidth.Scale());
         var clicked = ImGui.InputFloat($"##{label}###", ref refValue, .1f, 0, @"%.1f%");
         ImGui.PopItemWidth();
 
@@ -92,7 +92,7 @@ public static class DrawUtil
 
         ImGui.SameLine();
 
-        ImGui.PushItemWidth(fieldWidth * ImGuiHelpers.GlobalScale);
+        ImGui.PushItemWidth(fieldWidth.Scale());
         var clicked = ImGui.InputInt($"##{label}###", ref refValue, steps, 0);
         ImGui.PopItemWidth();
 
@@ -286,17 +286,17 @@ public static class DrawUtil
         string selectedItem,
         Action<T> onSelect)
     {
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
 
         if (ImGui.BeginCombo("###search", selectedItem ?? "Error"))
         {
-            ImGui.SetNextItemWidth(190 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(190f.Scale());
 
             ImGui.InputTextWithHint("##comboSelectorFilter", UIStrings.Search_Hint, ref _filterText, 100);
 
             ImGui.Separator();
 
-            using (var child = ImRaii.Child("###ComboSelector", new Vector2(0, 100 * ImGuiHelpers.GlobalScale), false))
+            using (var child = ImRaii.Child("###ComboSelector", new Vector2(0, 100f.Scale()), false))
             {
                 if (child)
                 {
@@ -324,18 +324,18 @@ public static class DrawUtil
     
     public static void DrawComboSelectorPreset(BasePreset presetList)
     {
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
 
         var selectedPreset = presetList.SelectedPreset;
         if (ImGui.BeginCombo("###search", selectedPreset?.PresetName ?? UIStrings.Disabled))
         {
-            ImGui.SetNextItemWidth(210 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(210f.Scale());
 
             ImGui.InputTextWithHint("##comboPresetFilter", UIStrings.Search_Hint, ref _filterText, 100);
             
             ImGui.Separator();
 
-            using (var child = ImRaii.Child("###ComboPreset", new Vector2(0, 100 * ImGuiHelpers.GlobalScale), false))
+            using (var child = ImRaii.Child("###ComboPreset", new Vector2(0, 100f.Scale()), false))
             {
                 if (child)
                 {
