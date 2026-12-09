@@ -1581,4 +1581,33 @@ It never applies to missions that ask for a specific or target fish, nor when th
   <data name="IpcOverrideReclaim" xml:space="preserve">
     <value>Change it here yourself to make your own value authoritative again.</value>
   </data>
+    <data name="PresetGen_Experimental">
+        <value>!!! Experimental Feature !!! 
+This is not optimized at the moment and its just a starting point
+Join the discord and leave a suggestion on how to improve</value>
+    </data>
+    <data name="PresetGen_SelectTargetFish">
+        <value>Selected the target fish</value>
+    </data>
+    <data name="PresetGen_PresetNameLabel">
+        <value>Preset Name:</value>
+    </data>
+    <data name="PresetGen_MoochOrder">
+        <value>Mooch order:</value>
+    </data>
+    <data name="PresetGen_IncludeTimers">
+        <value>Include fish hooking timers</value>
+    </data>
+    <data name="PresetGen_IncludeTimersHelp">
+        <value>The values are based on the info available on TeamCraft and are not 100% accurate</value>
+    </data>
+    <data name="PresetGen_IntuitionPrep">
+        <value>Intuition Prep:</value>
+    </data>
+    <data name="PresetGen_FishEyesSetup">
+        <value>Setup Auto Casting for Fish Eyes</value>
+    </data>
+    <data name="PresetGen_FishEyesSetupHelp">
+        <value>This is a simple setup, useful for catching old expansions big fishes</value>
+    </data>
 </root>

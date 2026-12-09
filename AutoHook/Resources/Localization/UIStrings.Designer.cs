@@ -4300,5 +4300,88 @@ namespace AutoHook.Resources.Localization {
                 return ResourceManager.GetString("IpcOverrideReclaim", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to !!! Experimental Feature !!! 
+        ///   This is not optimized at the moment and its just a starting point
+        ///   Join the discord and leave a suggestion on how to improve.
+        /// </summary>
+        internal static string PresetGen_Experimental {
+            get {
+                return ResourceManager.GetString("PresetGen_Experimental", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected the target fish.
+        /// </summary>
+        internal static string PresetGen_SelectTargetFish {
+            get {
+                return ResourceManager.GetString("PresetGen_SelectTargetFish", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preset Name:.
+        /// </summary>
+        internal static string PresetGen_PresetNameLabel {
+            get {
+                return ResourceManager.GetString("PresetGen_PresetNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mooch order:.
+        /// </summary>
+        internal static string PresetGen_MoochOrder {
+            get {
+                return ResourceManager.GetString("PresetGen_MoochOrder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Include fish hooking timers.
+        /// </summary>
+        internal static string PresetGen_IncludeTimers {
+            get {
+                return ResourceManager.GetString("PresetGen_IncludeTimers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The values are based on the info available on TeamCraft and are not 100% accurate.
+        /// </summary>
+        internal static string PresetGen_IncludeTimersHelp {
+            get {
+                return ResourceManager.GetString("PresetGen_IncludeTimersHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Intuition Prep:.
+        /// </summary>
+        internal static string PresetGen_IntuitionPrep {
+            get {
+                return ResourceManager.GetString("PresetGen_IntuitionPrep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Setup Auto Casting for Fish Eyes.
+        /// </summary>
+        internal static string PresetGen_FishEyesSetup {
+            get {
+                return ResourceManager.GetString("PresetGen_FishEyesSetup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is a simple setup, useful for catching old expansions big fishes.
+        /// </summary>
+        internal static string PresetGen_FishEyesSetupHelp {
+            get {
+                return ResourceManager.GetString("PresetGen_FishEyesSetupHelp", resourceCulture);
+            }
+        }
     }
 }

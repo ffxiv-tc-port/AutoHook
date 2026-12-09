@@ -1524,4 +1524,33 @@
   <data name="IpcOverrideReclaim" xml:space="preserve">
     <value>在這裡自己改一次，你的值就會重新成為權威。</value>
   </data>
+  <data name="PresetGen_Experimental">
+    <value>!!! 實驗性功能 !!!
+目前尚未最佳化，只是個起點
+歡迎加入 Discord，留下改進建議</value>
+  </data>
+  <data name="PresetGen_SelectTargetFish">
+    <value>選擇目標魚</value>
+  </data>
+  <data name="PresetGen_PresetNameLabel">
+    <value>預設名稱：</value>
+  </data>
+  <data name="PresetGen_MoochOrder">
+    <value>以小釣大順序：</value>
+  </data>
+  <data name="PresetGen_IncludeTimers">
+    <value>包含咬鉤計時</value>
+  </data>
+  <data name="PresetGen_IncludeTimersHelp">
+    <value>數值依據 TeamCraft 上的資料，並非百分之百準確。</value>
+  </data>
+  <data name="PresetGen_IntuitionPrep">
+    <value>漁師之識準備：</value>
+  </data>
+  <data name="PresetGen_FishEyesSetup">
+    <value>設定魚眼自動施放</value>
+  </data>
+  <data name="PresetGen_FishEyesSetupHelp">
+    <value>這是簡易設定，適合用來釣舊資料片的大魚。</value>
+  </data>
 </root>

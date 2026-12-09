@@ -36,19 +36,19 @@ public class PresetCreator
     {
         ImGui.PushTextWrapPos();
         ImGui.TextColored(ImGuiColors.DalamudYellow,
-            "!!! Experimental Feature !!! \nThis is not optimized at the moment and its just a starting point\nJoin the discord and leave a suggestion on how to improve");
+            UIStrings.PresetGen_Experimental);
         ImGui.PopTextWrapPos();
 
-        DrawUtil.TextV("Selected the target fish");
+        DrawUtil.TextV(UIStrings.PresetGen_SelectTargetFish);
         DrawUtil.DrawComboSelector(
             GameRes.ImportedFishes.Where(f => !f.IsSpearFish).ToList(),
             item => item.Name,
             _selectedTargetFish?.Name ?? UIStrings.None,
             item => SetSelectedFish(item));
 
-        DrawUtil.TextV("Preset Name: ");
+        DrawUtil.TextV($"{UIStrings.PresetGen_PresetNameLabel} ");
         ImGui.SetNextItemWidth(220f.Scale());
-        if (ImGui.InputTextWithHint("###input", $"Auto - {_selectedTargetFish?.Name ?? "Preset Name"}",
+        if (ImGui.InputTextWithHint("###input", $"Auto - {_selectedTargetFish?.Name ?? UIStrings.PresetName}",
                 ref _newPresetName, 64, ImGuiInputTextFlags.AutoSelectAll))
         {
         }
@@ -91,11 +91,11 @@ public class PresetCreator
                     _presetMoochList = FishPresetGenerator.ResolveMooches(_selectedTargetFish);
                 
                 DrawUtil.TextV(
-                    $"Mooch order: {string.Join(" > ", _presetMoochList.Select(fish => $"{fish.Name} {GetBiteType(fish.BiteType)}"))}");
+                    $"{UIStrings.PresetGen_MoochOrder} {string.Join(" > ", _presetMoochList.Select(fish => $"{fish.Name} {GetBiteType(fish.BiteType)}"))}");
             }
 
-            DrawUtil.Checkbox("Include fish hooking timers", ref _includeTimers,
-                "The values are based on the info available on TeamCraft and are not 100% accurate");
+            DrawUtil.Checkbox(UIStrings.PresetGen_IncludeTimers, ref _includeTimers,
+                UIStrings.PresetGen_IncludeTimersHelp);
 
             if (_selectedTargetFish.Predators.Count > 0)
             {
@@ -108,13 +108,13 @@ public class PresetCreator
                 
                 if (_includeIntPrep)
                 {
-                    DrawUtil.TextV($"Intuition Prep:\n{string.Join("\n", _presetPrepList.Select(fish
+                    DrawUtil.TextV($"{UIStrings.PresetGen_IntuitionPrep}\n{string.Join("\n", _presetPrepList.Select(fish
                         => $"{fish.Item2}x {fish.Item1.Name} {GetBiteType(fish.Item1.BiteType)} ({MultiString.GetItemName(fish.Item1.InitialBait)})"))}");
                 }
             }
 
-            DrawUtil.Checkbox("Setup Auto Casting for Fish Eyes", ref _fishEyes,
-                "This is a simple setup, useful for catching old expansions big fishes");
+            DrawUtil.Checkbox(UIStrings.PresetGen_FishEyesSetup, ref _fishEyes,
+                UIStrings.PresetGen_FishEyesSetupHelp);
 
             if (_fishEyes)
             {
