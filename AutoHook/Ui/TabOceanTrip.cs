@@ -7,6 +7,7 @@ using AutoHook.Utils;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
+using TcUiKit;
 
 namespace AutoHook.Ui;
 
@@ -117,13 +118,11 @@ public class TabOceanTrip : BaseTab
     private void DrawRules()
     {
         ImGui.TextColored(ImGuiColors.DalamudYellow, @"各站規則");
-        ImGui.SameLine();
-        ImGui.TextColored(ImGuiColors.DalamudGrey, @"(?)");
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(@"沒有規則的站維持目前的 preset 與釣餌。" + Environment.NewLine +
-                             @"航線、海域、時段都可以設「任何」；同時符合好幾條時，取指定得最多的那條（一樣多取上面那條）。" + Environment.NewLine +
-                             @"例如整條航線用同一組 preset：只指定航線、海域與時段留「任何」。" + Environment.NewLine +
-                             @"「幻海流」兩欄在幻海流出現時套用，結束時換回「一般」兩欄；設成不切換就不動。");
+        if (TcUi.InfoMarker())
+            TcUi.Tooltip(@"沒有規則的站維持目前的 preset 與釣餌。" + Environment.NewLine +
+                         @"航線、海域、時段都可以設「任何」；同時符合好幾條時，取指定得最多的那條（一樣多取上面那條）。" + Environment.NewLine +
+                         @"例如整條航線用同一組 preset：只指定航線、海域與時段留「任何」。" + Environment.NewLine +
+                         @"「幻海流」兩欄在幻海流出現時套用，結束時換回「一般」兩欄；設成不切換就不動。");
 
         if (ImGui.Button(@"新增規則"))
         {

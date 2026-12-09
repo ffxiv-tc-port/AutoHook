@@ -10,6 +10,7 @@ using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace AutoHook.Ui;
 
@@ -63,7 +64,8 @@ internal class TabAutoGig : BaseTab
             if (DrawUtil.Checkbox(UIStrings.NBBeforeFish, ref _gigCfg.NatureBountyBeforeFish, UIStrings.NBBeforeFishHelpText))
                 Service.Save();
             
-            ImGui.TextColored(ImGuiColors.DalamudYellow, UIStrings.AutoCordialPandoras);
+            ImGui.TextDisabled(UIStrings.Cordial);
+            TcUi.InfoMarker(UIStrings.AutoCordialPandoras);
         }, ipcOverrideKey: IpcConfigOverrides.AutoGigEnabledKey);
 
         ImGui.Spacing();

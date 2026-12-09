@@ -14,6 +14,7 @@ using System.Numerics;
 using AutoHook.Resources.Localization;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.Throttlers;
+using TcUiKit;
 
 namespace AutoHook.Classes;
 
@@ -218,6 +219,7 @@ public abstract class BaseActionCast
 
         if (upDisabled)
             ImGui.EndDisabled();
+        TcUi.HoverTip(UIStrings.Auto_Cast_Sort_Notice);
 
         ImGui.SameLine();
 
@@ -238,6 +240,7 @@ public abstract class BaseActionCast
 
         if (downDisabled)
             ImGui.EndDisabled();
+        TcUi.HoverTip(UIStrings.Auto_Cast_Sort_Notice);
     }
 
     public virtual void DrawGpThreshold()

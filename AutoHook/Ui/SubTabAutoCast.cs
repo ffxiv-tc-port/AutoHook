@@ -133,8 +133,6 @@ public class SubTabAutoCast
             }
         }, UIStrings.SpecificTimeWindowHelpText);
 
-        ImGui.TextColored(ImGuiColors.DalamudOrange, UIStrings.Auto_Cast_Sort_Notice);
-
         using (var item = ImRaii.Child("###AutoCastItems", new Vector2(0, 0), true))
         {
             foreach (var action in _actionsAvailable.OrderBy(x => x.GetType() == typeof(AutoCastLine))

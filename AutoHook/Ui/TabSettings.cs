@@ -11,6 +11,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace AutoHook.Ui;
 
@@ -92,8 +93,9 @@ public class TabSettings : BaseTab
 
         DrawCosmicPatience();
 
-        DrawUtil.Checkbox(@"宇宙探索：每條魚都算分的任務，preset 沒開的咬鉤也提",
+        DrawUtil.Checkbox(@"宇宙探索：preset 沒開的咬鉤也提###HookUnconfiguredBitesWhenEveryFishCounts",
             ref Service.Configuration.HookUnconfiguredBitesWhenEveryFishCounts,
+            @"宇宙探索：每條魚都算分的任務，preset 沒開的咬鉤也提" + "\n" +
             @"只作用在任務說明寫「任意水產品」或「每條魚均給予評價」的宇宙探索釣魚任務。" + "\n" +
             @"preset 把某種咬鉤（例如弱咬）的提鉤全部關掉時，這類任務改用一般提鉤、不歇竿：" +
             @"任何一條魚都算數，歇竿等於白等一竿。" + "\n" +
@@ -101,15 +103,17 @@ public class TabSettings : BaseTab
             @"其他原因的跳過照舊（提鉤條件不符、preset 設定 GP 不夠時放掉魚）。" + "\n" +
             @"關掉＝完全照 preset。");
 
-        DrawUtil.Checkbox(@"宇宙探索：要湊幾種不同魚的任務，不用雙重／三重提鉤",
+        DrawUtil.Checkbox(@"宇宙探索：湊魚種不用雙重／三重提鉤###NoMultiHookWhenDistinctSpecies",
             ref Service.Configuration.NoMultiHookWhenDistinctSpecies,
+            @"宇宙探索：要湊幾種不同魚的任務，不用雙重／三重提鉤" + "\n" +
             @"只作用在任務說明寫「釣到幾種不同的水產品」的宇宙探索釣魚任務。" + "\n" +
             @"這類任務只算種類，同一種魚一次起獲好幾條沒有幫助，雙重提鉤（400 GP）、三重提鉤（700 GP）等於白花。" + "\n" +
             @"preset 在這種咬鉤要放雙重／三重提鉤時，改用一般提鉤；preset 本來就不提的咬鉤照樣歇竿（下一個選項另外處理）。" + "\n" +
             @"關掉＝完全照 preset。");
 
-        DrawUtil.Checkbox(@"宇宙探索：要湊幾種不同魚的任務，可能是還沒釣到的魚就照提",
+        DrawUtil.Checkbox(@"宇宙探索：湊魚種時可能是新魚就提###HookNewSpeciesWhenDistinctSpecies",
             ref Service.Configuration.HookNewSpeciesWhenDistinctSpecies,
+            @"宇宙探索：要湊幾種不同魚的任務，可能是還沒釣到的魚就照提" + "\n" +
             @"只作用在任務說明寫「釣到幾種不同的水產品」的宇宙探索釣魚任務，而且內建魚池資料有這個任務。" + "\n" +
             @"preset 要歇竿的咬鉤，依咬鉤力道與拋竿後秒數（引誘中只看最早、撒餌中只看最晚）可能是這次還沒釣到的魚種時，" +
             @"改成照提（一般提鉤；耐心中用精準／強力提鉤）。魚影魚只在牠的魚影出現時算。" + "\n" +
@@ -118,8 +122,9 @@ public class TabSettings : BaseTab
             @"以小釣大、游動餌、漁師之識期間，以及 preset 有設定漁師之識專用提鉤的任務不套用。" + "\n" +
             @"關掉＝完全照 preset。");
 
-        DrawUtil.Checkbox(@"宇宙探索：每條魚都算分的任務，雙重／三重提鉤看實測起獲",
+        DrawUtil.Checkbox(@"宇宙探索：雙重／三重提鉤看實測起獲###MultiHookByObservedYield",
             ref Service.Configuration.MultiHookByObservedYield,
+            @"宇宙探索：每條魚都算分的任務，雙重／三重提鉤看實測起獲" + "\n" +
             @"只作用在任務說明寫「任意水產品」或「每條魚均給予評價」的宇宙探索釣魚任務。" + "\n" +
             @"咬鉤前只知道咬鉤力道與拋竿後幾秒，所以記下每一竿「這個時間上鉤的是哪條魚、多重提鉤起了幾條」：" +
             @"同樣力道、同樣引誘層數與撒餌、咬鉤秒數差 1 秒內的那些魚，雙重提鉤平均多起獲不到半條就不放、三重提鉤不到一條就不放；" +
@@ -131,15 +136,17 @@ public class TabSettings : BaseTab
             @"樣本存在插件設定資料夾，下次開遊戲接著用。" + "\n" +
             @"關掉＝完全照 preset。");
 
-        DrawUtil.Checkbox(@"宇宙探索：只算釣到幾條的任務，不放引誘",
+        DrawUtil.Checkbox(@"宇宙探索：數量任務不放引誘###SkipLuresWhenAnyFishCounts",
             ref Service.Configuration.SkipLuresWhenAnyFishCounts,
+            @"宇宙探索：只算釣到幾條的任務，不放引誘" + "\n" +
             @"只作用在任務說明寫「盡快釣到指定數量的任意水產品」的宇宙探索釣魚任務。" + "\n" +
             @"每次放謙遜之餌／雄心之餌後 5 秒內魚不會咬鉤（三層等於至少等 14 秒才咬），三層共花 60 GP；" +
             @"這類任務任何一條魚都算數，省下的 GP 留給雙重／三重提鉤。" + "\n" +
             @"preset 的引誘設成鎖定特殊魚影時照放。關掉＝完全照 preset。");
 
-        DrawUtil.Checkbox(@"宇宙探索：任務剩餘時間不夠一竿就不再拋竿",
+        DrawUtil.Checkbox(@"宇宙探索：時間不夠一竿就不拋竿###HoldCastWhenCosmicTimeShort",
             ref Service.Configuration.HoldCastWhenCosmicTimeShort,
+            @"宇宙探索：任務剩餘時間不夠一竿就不再拋竿" + "\n" +
             @"讀任務面板的剩餘時間，剩不到 10 秒時不再拋竿，拋竿前的動作（撒餌、耐心、拍擊水面等）也不放，省下 GP。" + "\n" +
             @"10 秒是「一定來不及」的下限：實測兩次起獲最短也相隔 13 秒（含收竿後再拋竿），剩不到 10 秒拋下去的那一竿釣不完。" + "\n" +
             @"任務面板沒開、讀不到剩餘時間時照常拋竿；但同一個任務已讀到剩不到 10 秒之後計時列消失，就當作時間到、不再拋竿。" + "\n" +
@@ -251,7 +258,7 @@ public class TabSettings : BaseTab
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(help);
+            TcUi.Tooltip(help);
     }
 
     private static void DrawDelayHook()

@@ -14,6 +14,7 @@ using Dalamud.Interface.Utility.Raii;
 using ECommons.Automation.NeoTaskManager;
 using ECommons.ImGuiMethods;
 using ECommons.Throttlers;
+using TcUiKit;
 
 namespace AutoHook.Utils;
 
@@ -64,7 +65,7 @@ public static class DrawUtil
             if (hoverHelpText)
             {
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
             }
             else
                 ImGuiComponents.HelpMarker(helpText);
@@ -114,18 +115,21 @@ public static class DrawUtil
 
     public static void Info(string text)
     {
-        ImGui.AlignTextToFramePadding();
-        ImGui.PushFont(UiBuilder.IconFont);
-        ImGui.TextDisabled(FontAwesomeIcon.QuestionCircle.ToIconString());
-        ImGui.PopFont();
+        if (Info())
+            TcUi.Tooltip(text);
+    }
 
-        HoveredTooltip(text);
+    /// <summary>只畫說明圖示、回傳是否被指著；說明要組字串的呼叫端在回傳 true 時才組。</summary>
+    public static bool Info()
+    {
+        ImGui.AlignTextToFramePadding();
+        return TcUi.InfoMarker(sameLine: false);
     }
 
     public static void HoveredTooltip(string text)
     {
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(text);
+            TcUi.Tooltip(text);
     }
 
     public static bool SubCheckbox(string label, ref bool refValue, string helpText = "", bool hoverHelpText = false)
@@ -232,7 +236,7 @@ public static class DrawUtil
             if (hoverHelpText)
             {
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
             }
             else
                 ImGuiComponents.HelpMarker(helpText);
@@ -586,7 +590,7 @@ public static class DrawUtil
         if (helpText != string.Empty)
         {
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(helpText);
+                TcUi.Tooltip(helpText);
         }
 
         DrawIpcOverrideMarker(ipcOverrideKey);
@@ -615,7 +619,7 @@ public static class DrawUtil
                 
                 x = ImGui.GetCursorPosX();
                 if (ImGui.IsItemHovered() && helpText != string.Empty)
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
 
                 ImGui.SetCursorPosX(x);
                 ImGui.BeginGroup();
@@ -652,7 +656,7 @@ public static class DrawUtil
             if (ImGui.TreeNodeEx(treeName, ImGuiTreeNodeFlags.FramePadding | ImGuiTreeNodeFlags.AllowItemOverlap))
             {
                 if (ImGui.IsItemHovered() && helpText != string.Empty)
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
 
                 ImGui.SetCursorPosX(x);
                 ImGui.BeginGroup();
@@ -664,7 +668,7 @@ public static class DrawUtil
                 ImGui.TreePop();
             }
             else if (ImGui.IsItemHovered() && helpText != string.Empty)
-                ImGui.SetTooltip(helpText);
+                TcUi.Tooltip(helpText);
         }
 
         ImGui.PopID();
@@ -688,7 +692,7 @@ public static class DrawUtil
         }
 
         if (ImGui.IsItemHovered() && helpText != string.Empty)
-            ImGui.SetTooltip(helpText);
+            TcUi.Tooltip(helpText);
 
         if (ImGui.BeginPopup(popupName, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.Tooltip))
         {
@@ -713,7 +717,7 @@ public static class DrawUtil
         }
 
         if (ImGui.IsItemHovered() && helpText != string.Empty)
-            ImGui.SetTooltip(helpText);
+            TcUi.Tooltip(helpText);
 
         if (ImGui.BeginPopup(popupName, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.Tooltip))
         {

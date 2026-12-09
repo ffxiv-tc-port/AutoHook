@@ -99,8 +99,9 @@ public class PresetCreator
 
             if (_selectedTargetFish.Predators.Count > 0)
             {
-                DrawUtil.Checkbox("Include intuition preparation in the same preset > READ", ref _includeIntPrep,
-                    "Even more experimental, works well with 1 fish requirement but 2 or more idk about that (will be improved)");
+                DrawUtil.Checkbox(@"同一個預設也準備漁師之識###IncludeIntuitionPrep", ref _includeIntPrep,
+                    @"在同一個預設裡，也先釣好觸發漁師之識需要的魚。" + "\n" +
+                    @"比其他選項更實驗性：觸發條件只要 1 種魚時效果不錯，要 2 種以上時還不確定（之後會改進）。");
                 
                 if (_presetPrepList.Count == 0)
                     _presetPrepList = FishPresetGenerator.ResolvePredators(_selectedTargetFish);
@@ -122,11 +123,9 @@ public class PresetCreator
 
                 if (_presetMoochList.Count > 0)
                 {
-                    ImGui.TextColored(ImGuiColors.DalamudYellow,
-                        "Since this fish requires mooching, its recommended to start with 10 Anglers Art for Makeshift Bait.");
-
-                    DrawUtil.Checkbox("Create a Anglers Art stacking preset (versatile lure)",
-                        ref _createAnglersPreset);
+                    DrawUtil.Checkbox(@"另建疊漁師之計的預設（萬能擬餌）###CreateAnglersPreset",
+                        ref _createAnglersPreset,
+                        @"這條魚要以小釣大，建議開始前先疊滿 10 層漁師之計，給熟練漁技用。");
                 }
 
                 ImGui.PopTextWrapPos();

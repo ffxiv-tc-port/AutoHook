@@ -7,6 +7,7 @@ using System;
 using System.Linq;
 using AutoHook.Enums;
 using ECommons.Throttlers;
+using TcUiKit;
 using static AutoHook.Enums.FishingState;
 
 namespace AutoHook.Classes.AutoCasts;
@@ -100,7 +101,8 @@ public class AutoLures : BaseActionCast
         }
 
         ImGui.SameLine();
-        DrawUtil.Info($"{UIStrings.SpecialFishExemple} {GameRes.LureFishes.FirstOrDefault()?.Name}");
+        if (DrawUtil.Info())
+            TcUi.Tooltip($"{UIStrings.SpecialFishExemple} {GameRes.LureFishes.FirstOrDefault()?.Name}");
 
         ImGui.SameLine();
         if (ImGui.RadioButton(UIStrings.NotSpecial, LureTarget == LureTarget.NotSpecial))
