@@ -537,7 +537,63 @@ public class TabFishingPresets : BaseTab
 
         using var id = ImRaii.PushId("TabBarsPreset");
 
+        DrawActiveState(preset);
         preset.DrawOptions();
+    }
+
+    /// <summary>
+    /// 編輯區頂端：使用中的是哪份、編輯中的是不是它。按鈕走右鍵選單同一條路徑（<see cref="SetActivePreset"/>）。
+    /// 全域 preset 不能成為使用中（選取查的是 CustomPresets），所以看全域時給的是「取消選取」。
+    /// </summary>
+    private static void DrawActiveState(BasePresetConfig editing)
+    {
+        var active = _basePreset.SelectedPreset;
+
+        ImGui.TextUnformatted(@"使用中：");
+        ImGui.SameLine(0, 0);
+        if (active == null)
+            ImGui.TextDisabled(@"未選取（只用全域 preset）");
+        else
+            ImGui.TextColored(ImGuiColors.DalamudOrange, active.PresetName);
+
+        if (ReferenceEquals(editing, _basePreset.DefaultPreset))
+        {
+            ImGui.SameLine();
+            ImGuiComponents.HelpMarker(@"全域 preset 不會成為使用中，它一律當後援：使用中的 preset 沒有目前釣餌或以小釣大的啟用規則時才用全域的規則"
+                                       + @"（那份 preset 勾了「找不到對應規則時不使用全域 preset」就完全不用）。");
+            if (active == null)
+                return;
+
+            ImGui.SameLine();
+            if (ImGui.SmallButton(@"取消選取###ActiveStateDeselect"))
+                SetActivePreset(null);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(@$"取消選取「{active.PresetName}」，之後所有釣餌與以小釣大都只用全域 preset 的規則。");
+            return;
+        }
+
+        if (active != null && active.UniqueId == editing.UniqueId)
+        {
+            ImGui.SameLine();
+            ImGui.TextDisabled(@"（就是正在編輯的這份）");
+            return;
+        }
+
+        if (editing is not CustomPresetConfig custom)
+            return;
+
+        ImGui.SameLine();
+        if (ImGui.SmallButton(@"設為使用中###ActiveStateSetActive"))
+            SetActivePreset(custom);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(@$"正在編輯的「{custom.PresetName}」不是使用中的 preset；按下改用這份。"
+                             + "\n" + @"也可以在右邊清單雙擊，或按右鍵選「設定為啟用」。");
+    }
+
+    private static void SetActivePreset(CustomPresetConfig? preset)
+    {
+        _basePreset.SelectedPreset = preset;
+        Service.Save();
     }
 
     private void DrawPresetButtons()
@@ -954,10 +1010,7 @@ public class TabFishingPresets : BaseTab
 
         var alreadySelected = _basePreset.SelectedPreset?.PresetName == preset.PresetName;
         if (ImGui.Selectable(!alreadySelected ? UIStrings.SetActive : UIStrings.Deselect))
-        {
-            _basePreset.SelectedPreset = alreadySelected ? null : (CustomPresetConfig)preset;
-            Service.Save();
-        }
+            SetActivePreset(alreadySelected ? null : (CustomPresetConfig)preset);
 
         if (ImGui.Selectable(UIStrings.Rename, false, ImGuiSelectableFlags.DontClosePopups))
         {
