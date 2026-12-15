@@ -443,19 +443,28 @@ public partial class FishingManager : IDisposable
 
     private static bool GlobalFallbackDisabled => Presets.SelectedPreset is { NoGlobalHookFallback: true };
 
-    public HookConfig GetHookCfg()
+    private enum HookRuleSource { Custom, Global, NoGlobalFallback }
+
+    public HookConfig GetHookCfg() => GetHookCfg(out _);
+
+    private HookConfig GetHookCfg(out HookRuleSource source)
     {
         var custom = Presets.SelectedPreset?.GetCfgById(GetCurrentBaitMoochId(), _isMooching);
-        
+
         var defaultHook = _isMooching
             ? Presets.DefaultPreset.ListOfMooch.FirstOrDefault()
             : Presets.DefaultPreset.ListOfBaits.FirstOrDefault();
 
-        var currentHook = custom?.Enabled ?? false ? custom
-            : GlobalFallbackDisabled ? NoHookRule
-            : defaultHook!;
+        source = custom?.Enabled ?? false ? HookRuleSource.Custom
+            : GlobalFallbackDisabled ? HookRuleSource.NoGlobalFallback
+            : HookRuleSource.Global;
 
-        return currentHook;
+        return source switch
+        {
+            HookRuleSource.Custom => custom!,
+            HookRuleSource.NoGlobalFallback => NoHookRule,
+            _ => defaultHook!,
+        };
     }
 
     private void OnFrameworkUpdate(IFramework _)
@@ -683,7 +692,7 @@ public partial class FishingManager : IDisposable
     private void OnBite()
     {
         UpdateStatusAndTimer();
-        var currentHook = GetHookCfg();
+        var currentHook = GetHookCfg(out var ruleSource);
         _fishingTimer.Stop();
         
         if (PlayerRes.HasStatus(IDs.Status.Salvage) && GetAutoCastCfg().ChumAnimationCancel)
@@ -695,33 +704,39 @@ public partial class FishingManager : IDisposable
         // 只讀一次 TugType，順手留一份給量測用（見 _lastBiteType）。
         _lastBiteType = Service.TugType?.Bite ?? BiteType.Unknown;
         _biteSnapshot = FishingSnapshot.Take();
-        HookFish(_lastBiteType, currentHook);
+        HookFish(_lastBiteType, currentHook, ruleSource);
 
     }
 
-    private void HookFish(BiteType bite, HookConfig currentHook)
+    private void HookFish(BiteType bite, HookConfig currentHook, HookRuleSource ruleSource)
     {
         var delay = new Random().Next(Service.Configuration.DelayBetweenHookMin,
             Service.Configuration.DelayBetweenHookMax);
 
+        var timePassed = Math.Truncate(_fishingTimer.ElapsedMilliseconds / 1000.0 * 100) / 100;
+
         if (!currentHook.Enabled)
         {
-            if (ReferenceEquals(currentHook, NoHookRule))
-                Service.PrintInfo(@$"[不提鉤] preset「{SelectedPresetLabel}」沒有「{MultiString.GetItemName(GetCurrentBaitMoochId())}」"
-                                  + @"的啟用規則，而且設定為不使用全域規則");
+            LogHookDecision(ruleSource == HookRuleSource.NoGlobalFallback
+                    ? @"不處理（preset 沒有這個餌的啟用規則，且設定為不使用全域規則）"
+                    : @"不處理（規則已停用）",
+                bite, timePassed, ruleSource, null);
             return;
         }
 
-        var timePassed = Math.Truncate(_fishingTimer.ElapsedMilliseconds / 1000.0 * 100) / 100;
         var (lureStacks, chum) = CosmicMultiHookYield.CurrentContext();
         _lastBiteContext = (timePassed, lureStacks, chum);
         _lastBiteBait = CurrentPlainBait();
 
         var hook = currentHook.GetHook(bite, timePassed, out var noHookReason);
+        var newSpecies = false;
         if (hook is null or HookType.None
             && CosmicDistinctSpecies.TryHookInstead(currentHook, bite, timePassed, lureStacks, chum, _isMooching,
                 (uint)Math.Max(_lureShadowFish?.Id ?? 0, 0), _lastBiteBait, noHookReason, out var newSpeciesHook))
+        {
             hook = newSpeciesHook;
+            newSpecies = true;
+        }
         _lastHookDecision = hook ?? HookType.None;
 
         if (hook is null or HookType.None)
@@ -732,7 +747,7 @@ public partial class FishingManager : IDisposable
             Service.TaskManager.EnqueueDelay(delay);
             Service.TaskManager.Enqueue(() => PlayerRes.CastAction(IDs.Actions.Rest), Service.BriefRetry());
             //_lastStep = FishingSteps.Reeling;
-            LogNoHook(bite, timePassed, noHookReason);
+            LogHookDecision(@"歇竿 No hook found, using Rest", bite, timePassed, ruleSource, noHookReason ?? @"?");
             return;
         }
 
@@ -743,26 +758,43 @@ public partial class FishingManager : IDisposable
         Service.TaskManager.Enqueue(() =>
             PlayerRes.CastActionDelayed((uint)hook, ActionType.Action, @$"{hook.ToString()}"));
         Service.Status = (@$"Using {hook.ToString()} hook. (Bite: {bite})");
+        LogHookDecision(FishingSnapshot.HookLabel(hook) + (newSpecies ? @"（湊種類：改提可能的新魚種）" : string.Empty),
+            bite, timePassed, ruleSource, null);
     }
 
     /// <summary>
-    /// 歇竿的診斷（Information，每竿最多一行）：咬鉤力道、拋竿後秒數、為什麼沒提、GP 與狀態。
-    /// 開頭的英文字串不可改：分析工具以「No hook found, using Rest」辨認歇竿。
+    /// 每次咬鉤一行 Information（只進記錄、不印聊天欄）：動作、咬鉤力道與秒數、查規則用的餌／以小釣大魚、規則來源、GP 與狀態、宇宙任務。
+    /// 歇竿行必須保留「No hook found, using Rest｜咬鉤=X 拋竿後 T 秒｜…｜狀態 S」的順序：分析工具以此辨認與解析歇竿。
     /// </summary>
-    private void LogNoHook(BiteType bite, double timePassed, string? reason)
+    /// <param name="noHookReason">只有歇竿時給；其餘為 null（不寫「原因」段）。</param>
+    private void LogHookDecision(string action, BiteType bite, double timePassed, HookRuleSource source, string? noHookReason)
     {
-        var line = @$"[HookManager] No hook found, using Rest｜咬鉤={CosmicCatchLog.BiteLabel(bite)}" +
+        var baitId = GetCurrentBaitMoochId();
+        var rule = source switch
+        {
+            HookRuleSource.Custom => @$"自訂 preset「{SelectedPresetLabel}」",
+            HookRuleSource.NoGlobalFallback => @$"preset「{SelectedPresetLabel}」無此餌規則、不使用全域",
+            _ => @$"全域「{Presets.DefaultPreset.PresetName}」",
+        };
+
+        var line = @$"[提鉤決策] {action}｜咬鉤={CosmicCatchLog.BiteLabel(bite)}" +
                    @$" 拋竿後 {timePassed.ToString(@"0.00", CultureInfo.InvariantCulture)} 秒" +
-                   @$"｜原因：{reason ?? @"?"}｜GP {_biteSnapshot.GpText}｜狀態 {_biteSnapshot.StatusText}";
+                   @$"｜{(_isMooching ? @"以小釣大" : @"餌")}={MultiString.GetItemName(baitId)}#{baitId}｜規則={rule}" +
+                   (noHookReason == null ? string.Empty : @$"｜原因：{noHookReason}") +
+                   @$"｜GP {_biteSnapshot.GpText}｜狀態 {_biteSnapshot.StatusText}";
         try
         {
             var mission = CosmicMissionInfo.GetCurrentMissionId();
             if (mission != 0)
-                line += @$"｜任務#{mission}{(CosmicMissionInfo.GetCurrentProfile().EveryFishCounts ? @"（每條魚都算分）" : string.Empty)}";
+            {
+                var profile = CosmicMissionInfo.GetCurrentProfile();
+                line += @$"｜任務#{mission} 計分={CosmicMissionInfo.ShortScoreLabel(profile)}" +
+                        (profile.EveryFishCounts ? @"（每條魚都算分）" : string.Empty);
+            }
         }
         catch (Exception e)
         {
-            // 歇竿已經排進佇列；任務資訊讀不到只少這一段，不讓例外傳回提鉤流程。
+            // 動作已經排進佇列；任務資訊讀不到只少這一段，不讓例外傳回提鉤流程。
             line += @$"｜任務資訊讀取失敗：{e.Message}";
         }
 
