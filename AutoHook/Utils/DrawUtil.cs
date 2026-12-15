@@ -2,9 +2,10 @@
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using AutoHook.Classes;
 using AutoHook.Configurations;
@@ -13,6 +14,7 @@ using Dalamud.Interface.Utility.Raii;
 using ECommons.Automation.NeoTaskManager;
 using ECommons.ImGuiMethods;
 using ECommons.Throttlers;
+using TcUiKit;
 
 namespace AutoHook.Utils;
 
@@ -54,7 +56,7 @@ public static class DrawUtil
 
         ImGui.SameLine();
 
-        ImGui.PushItemWidth(fieldWidth * ImGuiHelpers.GlobalScale);
+        ImGui.PushItemWidth(fieldWidth.Scale());
         var clicked = ImGui.InputFloat($"##{label}###", ref refValue, .1f, 0, @"%.1f%");
         ImGui.PopItemWidth();
 
@@ -63,7 +65,7 @@ public static class DrawUtil
             if (hoverHelpText)
             {
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
             }
             else
                 ImGuiComponents.HelpMarker(helpText);
@@ -91,7 +93,7 @@ public static class DrawUtil
 
         ImGui.SameLine();
 
-        ImGui.PushItemWidth(fieldWidth * ImGuiHelpers.GlobalScale);
+        ImGui.PushItemWidth(fieldWidth.Scale());
         var clicked = ImGui.InputInt($"##{label}###", ref refValue, steps, 0);
         ImGui.PopItemWidth();
 
@@ -103,36 +105,31 @@ public static class DrawUtil
         return clicked;
     }
 
+    // 對齊按鈕列的文字。不用透明 Button("") 墊高：空標籤的 ID 等於 ID 堆疊頂端，
+    // 在視窗根層會撞到視窗自己的 ID（ImGui 斷言）；AlignTextToFramePadding 給同樣的行高與基線。
     public static void TextV(string s)
     {
-        var cur = ImGui.GetCursorPos();
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0);
-        ImGui.Button("");
-        ImGui.PopStyleVar();
-        ImGui.SameLine();
-        ImGui.SetCursorPos(cur);
+        ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted(s);
     }
 
     public static void Info(string text)
     {
-        var cur = ImGui.GetCursorPos();
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0);
-        ImGui.Button("");
-        ImGui.PopStyleVar();
-        ImGui.SameLine(0, 1);
-        ImGui.SetCursorPos(cur);
-        ImGui.PushFont(UiBuilder.IconFont);
-        ImGui.TextDisabled(FontAwesomeIcon.QuestionCircle.ToIconString());
-        ImGui.PopFont();
+        if (Info())
+            TcUi.Tooltip(text);
+    }
 
-        HoveredTooltip(text);
+    /// <summary>只畫說明圖示、回傳是否被指著；說明要組字串的呼叫端在回傳 true 時才組。</summary>
+    public static bool Info()
+    {
+        ImGui.AlignTextToFramePadding();
+        return TcUi.InfoMarker(sameLine: false);
     }
 
     public static void HoveredTooltip(string text)
     {
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(text);
+            TcUi.Tooltip(text);
     }
 
     public static bool SubCheckbox(string label, ref bool refValue, string helpText = "", bool hoverHelpText = false)
@@ -142,13 +139,95 @@ public static class DrawUtil
         return Checkbox(label, ref refValue, helpText, hoverHelpText);
     }
 
-    public static bool Checkbox(string label, ref bool refValue, string helpText = "", bool hoverHelpText = false)
+    /// <summary>
+    /// 有 IPC 覆寫在生效時，在該列右邊放一個灰字 <c>(IPC)</c> 標記。
+    /// </summary>
+    /// <remarks>
+    /// 🔑 「另一個外掛正在暫時改這個設定」本身要<b>在列上看得見</b>；
+    /// tooltip 藏的是「為什麼」，不是「有沒有」。
+    /// <br/>🔴 只有取值那一步進鎖，底下的 ImGui 呼叫全部在鎖外
+    /// （鎖內呼叫外部程式碼會擴大死鎖面）。
+    /// <br/>⚠️ 每一個交給 ImGui 的在地化字串都要過 <see cref="Loc.Safe"/>：
+    /// 資源檔裡「鍵存在但值是空字串」的條目<b>不會</b>退回英文，空字串到了原生層就是崩潰。
+    /// </remarks>
+    public static void DrawIpcOverrideMarker(string ipcOverrideKey)
+    {
+        if (string.IsNullOrEmpty(ipcOverrideKey))
+            return;
+
+        if (!IpcConfigOverrides.TryGetUserValue(ipcOverrideKey, out var userValue))
+            return;
+
+        ImGui.SameLine();
+        ImGui.TextDisabled(@"(IPC)");
+
+        if (!ImGui.IsItemHovered())
+            return;
+
+        ImGui.BeginTooltip();
+        ImGui.TextUnformatted(Loc.Safe(UIStrings.IpcOverrideTitle, nameof(UIStrings.IpcOverrideTitle),
+            @"Another plugin is temporarily changing this setting."));
+        ImGui.TextUnformatted(Loc.Safe(UIStrings.IpcOverrideSessionOnly, nameof(UIStrings.IpcOverrideSessionOnly),
+            @"The change applies to this game session only and is not written to your config file."));
+        ImGui.TextUnformatted(userValue
+            ? Loc.Safe(UIStrings.IpcOverrideYourValueOn, nameof(UIStrings.IpcOverrideYourValueOn),
+                @"Your own setting: ON")
+            : Loc.Safe(UIStrings.IpcOverrideYourValueOff, nameof(UIStrings.IpcOverrideYourValueOff),
+                @"Your own setting: OFF"));
+        ImGui.TextUnformatted(Loc.Safe(UIStrings.IpcOverrideReclaim, nameof(UIStrings.IpcOverrideReclaim),
+            @"Change it here yourself to make your own value authoritative again."));
+        ImGui.EndTooltip();
+    }
+
+    /// <summary>
+    /// 有暫停租約壓著時，在該列右邊放一個 <c>(已暫停)</c> 標記。
+    /// </summary>
+    /// <remarks>
+    /// 🔑 「另一個外掛正讓 AutoHook 停手」本身要<b>在列上看得見</b>；
+    /// tooltip 藏的是「是誰、還剩多久」，不是「有沒有問題」。
+    /// <br/>🔴 只有取值那一步進鎖（<c>PluginEnabledLeases.Snapshot</c>），
+    /// 底下的 ImGui 呼叫全部在鎖外。
+    /// <br/>⚠️ 字串刻意寫成字面繁中而不走 <c>UIStrings</c>：這是台服 fork 專屬的功能，
+    /// 而 resx 那條路要同時動 11 份語言檔＋ Designer，且「鍵存在但值為空」不會退回英文。
+    /// </remarks>
+    public static void DrawSuppressionLeaseMarker()
+    {
+        if (!PluginEnabledLeases.AnySuppressing)
+            return;
+
+        var snapshot = PluginEnabledLeases.Snapshot();
+        var denying = snapshot.Where(x => x.Suppressing).ToArray();
+        if (denying.Length == 0)
+            return;
+
+        ImGui.SameLine();
+        ImGui.TextColored(ImGuiColors.DalamudOrange, @"(已暫停)");
+
+        if (!ImGui.IsItemHovered())
+            return;
+
+        ImGui.BeginTooltip();
+        ImGui.TextUnformatted(@"另一個插件正透過暫停租約要求 AutoHook 暫時停手。");
+        foreach (var (owner, remainingMs, _) in denying)
+            ImGui.TextUnformatted($"  {owner}：還有 {remainingMs / 1000.0:f0} 秒自動解除");
+        ImGui.TextUnformatted(@"租約逾時或被放開之後會自動恢復，不需要重載插件。");
+        ImGui.TextUnformatted(@"你自己的設定沒被改掉，也不會被寫進設定檔。");
+        ImGui.EndTooltip();
+    }
+
+    /// <param name="ipcOverrideKey">
+    /// 非空時：使用者按下這個 checkbox 就丟掉該設定的 IPC 覆寫（他的值重新成為權威），
+    /// 並在列上畫出 <c>(IPC)</c> 標記。見 <see cref="IpcConfigOverrides"/>。
+    /// </param>
+    public static bool Checkbox(string label, ref bool refValue, string helpText = "", bool hoverHelpText = false,
+        string ipcOverrideKey = "")
     {
         bool clicked = false;
 
         if (ImGui.Checkbox($"{label}", ref refValue))
         {
             clicked = true;
+            IpcConfigOverrides.Clear(ipcOverrideKey);
             Service.Save();
         }
 
@@ -157,11 +236,13 @@ public static class DrawUtil
             if (hoverHelpText)
             {
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
             }
             else
                 ImGuiComponents.HelpMarker(helpText);
         }
+
+        DrawIpcOverrideMarker(ipcOverrideKey);
 
         return clicked;
     }
@@ -209,31 +290,34 @@ public static class DrawUtil
         string selectedItem,
         Action<T> onSelect)
     {
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
 
         if (ImGui.BeginCombo("###search", selectedItem ?? "Error"))
         {
-            ImGui.SetNextItemWidth(190 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(190f.Scale());
 
-            ImGui.InputTextWithHint("", UIStrings.Search_Hint, ref _filterText, 100);
+            ImGui.InputTextWithHint("##comboSelectorFilter", UIStrings.Search_Hint, ref _filterText, 100);
 
             ImGui.Separator();
 
-            using (var child = ImRaii.Child("###ComboSelector", new Vector2(0, 100 * ImGuiHelpers.GlobalScale), false))
+            using (var child = ImRaii.Child("###ComboSelector", new Vector2(0, 100f.Scale()), false))
             {
-                foreach (var item in itemList)
+                if (child)
                 {
-                    var itemName = getItemName(item) ?? $"Error, Try renaming";
-
-                    if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
-                        continue;
-
-                    if (ImGui.Selectable(itemName, false))
+                    foreach (var item in itemList)
                     {
-                        ImGui.CloseCurrentPopup();
-                        onSelect(item);
-                        _filterText = "";
-                        Service.Save();
+                        var itemName = getItemName(item) ?? $"Error, Try renaming";
+
+                        if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
+                            continue;
+
+                        if (ImGui.Selectable(itemName, false))
+                        {
+                            ImGui.CloseCurrentPopup();
+                            onSelect(item);
+                            _filterText = "";
+                            Service.Save();
+                        }
                     }
                 }
             }
@@ -244,46 +328,49 @@ public static class DrawUtil
     
     public static void DrawComboSelectorPreset(BasePreset presetList)
     {
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
 
         var selectedPreset = presetList.SelectedPreset;
         if (ImGui.BeginCombo("###search", selectedPreset?.PresetName ?? UIStrings.Disabled))
         {
-            ImGui.SetNextItemWidth(210 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(210f.Scale());
 
-            ImGui.InputTextWithHint("", UIStrings.Search_Hint, ref _filterText, 100);
+            ImGui.InputTextWithHint("##comboPresetFilter", UIStrings.Search_Hint, ref _filterText, 100);
             
             ImGui.Separator();
 
-            using (var child = ImRaii.Child("###ComboPreset", new Vector2(0, 100 * ImGuiHelpers.GlobalScale), false))
+            using (var child = ImRaii.Child("###ComboPreset", new Vector2(0, 100f.Scale()), false))
             {
-                if (ImGui.Selectable(UIStrings.Disabled, presetList.SelectedPreset == null))
+                if (child)
                 {
-                    Service.Save();
-                    presetList.SelectedPreset = null;
-                    ImGui.CloseCurrentPopup();
-                }
-
-                foreach (var item in presetList.PresetList)
-                {
-                    using var id = ImRaii.PushId(item.UniqueId.ToString());
-                    var itemName = item.PresetName ?? $"Error, Try renaming";
-                    
-                    if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
-                        continue;
-
-                    var color = selectedPreset?.PresetName == itemName
-                        ? ImGuiColors.DalamudYellow
-                        : ImGuiColors.DalamudWhite;
-                    
-                    using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
+                    if (ImGui.Selectable(UIStrings.Disabled, presetList.SelectedPreset == null))
                     {
-                        if (ImGui.Selectable(itemName, false))
+                        Service.Save();
+                        presetList.SelectedPreset = null;
+                        ImGui.CloseCurrentPopup();
+                    }
+
+                    foreach (var item in presetList.PresetList)
+                    {
+                        using var id = ImRaii.PushId(item.UniqueId.ToString());
+                        var itemName = item.PresetName ?? $"Error, Try renaming";
+                    
+                        if (_filterText.Length != 0 && !itemName.ToLower().Contains(_filterText.ToLower()))
+                            continue;
+
+                        var color = selectedPreset?.PresetName == itemName
+                            ? ImGuiColors.DalamudYellow
+                            : ImGuiColors.DalamudWhite;
+                    
+                        using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
                         {
-                            presetList.SelectedGuid = item.UniqueId.ToString();
-                            _filterText = "";
-                            Service.Save();
-                            ImGui.CloseCurrentPopup();
+                            if (ImGui.Selectable(itemName, false))
+                            {
+                                presetList.SelectedGuid = item.UniqueId.ToString();
+                                _filterText = "";
+                                Service.Save();
+                                ImGui.CloseCurrentPopup();
+                            }
                         }
                     }
                 }
@@ -365,8 +452,12 @@ public static class DrawUtil
                     Notify.Success(UIStrings.PresetExportedToTheClipboard);
                 }
 
-                if (ImGui.IsItemHovered())
+                if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                {
+                    // 這裡還在 ImRaii.Disabled 區段內，不把 Alpha 推回 1 說明框會跟著變淡。
+                    using var tooltipAlpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, 1f);
                     ImGui.SetTooltip(UIStrings.ExportPresetToClipboard);
+                }
 
                 ImGui.SameLine();
             }
@@ -484,20 +575,25 @@ public static class DrawUtil
         
     }
 
-    public static void DrawCheckboxTree(string treeName, ref bool enable, Action action, string helpText = "")
+    /// <param name="ipcOverrideKey">見 <see cref="Checkbox"/> 的同名參數。</param>
+    public static void DrawCheckboxTree(string treeName, ref bool enable, Action action, string helpText = "",
+        string ipcOverrideKey = "")
     {
         ImGui.PushID(treeName);
         if (ImGui.Checkbox($"###checkbox{treeName}", ref enable))
         {
             if (enable) ImGui.SetNextItemOpen(true);
+            IpcConfigOverrides.Clear(ipcOverrideKey);
             Service.Save();
         }
 
         if (helpText != string.Empty)
         {
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(helpText);
+                TcUi.Tooltip(helpText);
         }
+
+        DrawIpcOverrideMarker(ipcOverrideKey);
 
         ImGui.SameLine(0, 3);
         if (Service.Configuration.SwapToButtons)
@@ -523,7 +619,7 @@ public static class DrawUtil
                 
                 x = ImGui.GetCursorPosX();
                 if (ImGui.IsItemHovered() && helpText != string.Empty)
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
 
                 ImGui.SetCursorPosX(x);
                 ImGui.BeginGroup();
@@ -560,7 +656,7 @@ public static class DrawUtil
             if (ImGui.TreeNodeEx(treeName, ImGuiTreeNodeFlags.FramePadding | ImGuiTreeNodeFlags.AllowItemOverlap))
             {
                 if (ImGui.IsItemHovered() && helpText != string.Empty)
-                    ImGui.SetTooltip(helpText);
+                    TcUi.Tooltip(helpText);
 
                 ImGui.SetCursorPosX(x);
                 ImGui.BeginGroup();
@@ -572,7 +668,7 @@ public static class DrawUtil
                 ImGui.TreePop();
             }
             else if (ImGui.IsItemHovered() && helpText != string.Empty)
-                ImGui.SetTooltip(helpText);
+                TcUi.Tooltip(helpText);
         }
 
         ImGui.PopID();
@@ -596,7 +692,7 @@ public static class DrawUtil
         }
 
         if (ImGui.IsItemHovered() && helpText != string.Empty)
-            ImGui.SetTooltip(helpText);
+            TcUi.Tooltip(helpText);
 
         if (ImGui.BeginPopup(popupName, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.Tooltip))
         {
@@ -621,7 +717,7 @@ public static class DrawUtil
         }
 
         if (ImGui.IsItemHovered() && helpText != string.Empty)
-            ImGui.SetTooltip(helpText);
+            TcUi.Tooltip(helpText);
 
         if (ImGui.BeginPopup(popupName, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.Tooltip))
         {

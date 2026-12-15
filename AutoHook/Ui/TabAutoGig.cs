@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using AutoHook.Classes;
 using AutoHook.Configurations;
 using AutoHook.Enums;
@@ -8,7 +9,8 @@ using AutoHook.Utils;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Common.Math;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace AutoHook.Ui;
 
@@ -62,8 +64,9 @@ internal class TabAutoGig : BaseTab
             if (DrawUtil.Checkbox(UIStrings.NBBeforeFish, ref _gigCfg.NatureBountyBeforeFish, UIStrings.NBBeforeFishHelpText))
                 Service.Save();
             
-            ImGui.TextColored(ImGuiColors.DalamudYellow, UIStrings.AutoCordialPandoras);
-        });
+            ImGui.TextDisabled(UIStrings.Cordial);
+            TcUi.InfoMarker(UIStrings.AutoCordialPandoras);
+        }, ipcOverrideKey: IpcConfigOverrides.AutoGigEnabledKey);
 
         ImGui.Spacing();
         ImGui.TextWrapped(UIStrings.Current_Selected_Preset);
@@ -90,7 +93,7 @@ internal class TabAutoGig : BaseTab
 
                 ImGui.SameLine();
 
-                ImGui.SetNextItemWidth(90);
+                ImGui.SetNextItemWidth(90f.Scale());
                 if (ImGui.InputInt(UIStrings.GigHitbox, ref selectedPreset.HitboxSize))
                 {
                     selectedPreset.HitboxSize = Math.Max(0, Math.Min(selectedPreset.HitboxSize, 300));

@@ -14,7 +14,15 @@ public abstract class BasePreset
     {
         get
         {
-            return PresetList.FirstOrDefault(p => p.UniqueId.ToString() == SelectedGuid);
+            // 每幀從 Draw 與 Update 讀：走即時檢視＋免配置比對，結果仍是第一個 ToString 相符者。
+            var presets = ViewPresets();
+            for (var i = 0; i < presets.Count; i++)
+            {
+                if (GuidTextEquals(SelectedGuid, presets[i].UniqueId))
+                    return presets[i];
+            }
+
+            return null;
         }
         set
         {
@@ -59,5 +67,21 @@ public abstract class BasePreset
     }
 
     [JsonIgnore] public abstract List<BasePresetConfig> PresetList { get; }
-    
+
+    /// <summary>
+    /// 預設集清單的唯讀即時檢視：不複製、與底層清單同步（<see cref="PresetList"/> 每次讀都複製一份）。
+    /// 寫成方法而不是屬性，免得被序列化進設定檔。
+    /// </summary>
+    public abstract IReadOnlyList<BasePresetConfig> ViewPresets();
+
+    /// <summary>與 <c>guid.ToString() == text</c> 逐字等價（"D" 格式、序數比對），但不配置字串。</summary>
+    public static bool GuidTextEquals(string? text, Guid guid)
+    {
+        if (text is not { Length: 36 })
+            return false;
+
+        Span<char> buf = stackalloc char[36];
+        return guid.TryFormat(buf, out var written) && text.AsSpan().SequenceEqual(buf[..written]);
+    }
+
 }

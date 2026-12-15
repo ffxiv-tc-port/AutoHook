@@ -33,6 +33,7 @@ namespace AutoHook.Data
                 BigGameFishing = 37046,
                 AmbitiousLure = 37594,
                 ModestLure = 37595,
+                SparefulHand = 37045,
                 TruthOcean = 7911,
                 None = 0;
         }
@@ -45,6 +46,7 @@ namespace AutoHook.Data
                 SurfaceSlap = 1803,
                 IdenticalCast = 1804,
                 AnglersFortune = 850,
+                InefficientHooking = 764,
                 AnglersArt = 2778,
                 MakeshiftBait = 2779,
                 PrizeCatch = 2780,

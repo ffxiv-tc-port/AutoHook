@@ -11,7 +11,7 @@ using AutoHook.Utils;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.ImGuiMethods;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 
 namespace AutoHook.Configurations;
 
@@ -24,6 +24,9 @@ public class CustomPresetConfig : BasePresetConfig
     public AutoCastsConfig AutoCastsCfg = new();
 
     public ExtraConfig ExtraCfg = new();
+
+    /// <summary>true＝這份 preset 沒有啟用中的對應規則時不退回全域 preset（不提鉤）。出廠 false＝照舊退回。</summary>
+    public bool NoGlobalHookFallback;
 
     public CustomPresetConfig(string name)
     {

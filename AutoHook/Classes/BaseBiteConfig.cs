@@ -1,11 +1,12 @@
 ﻿using System.ComponentModel;
+using ECommons.ImGuiMethods;
 using AutoHook.Enums;
 using AutoHook.Resources.Localization;
 using AutoHook.Utils;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 
 namespace AutoHook.Classes;
 
@@ -15,6 +16,16 @@ public class BaseBiteConfig
     public bool HooksetEnabled = true;
 
     public bool EnableHooksetSwap;
+
+    /// <summary>
+    /// 「這一格提鉤可不可以出手」的條件（上游 config v6／v7 的格式）。
+    /// 📌 上游把舊的 <see cref="HookTimerEnabled"/>／<see cref="MinHookTimer"/>／<see cref="MaxHookTimer"/>
+    ///    整組換成了一條 <c>BiteTimerCD</c> 條件，所以匯入的新版 preset 裡**時間窗只存在於這個屬性**。
+    /// 🔴 <c>null</c> 時完全不參與判斷。含有我們不認得的條件時**也不擋**
+    ///    （見 <see cref="Conditions.ConditionEvaluator"/>）：在提鉤這條路徑上「不認得就不提鉤」
+    ///    會讓外掛看起來整個壞掉，比忽略條件更糟。
+    /// </summary>
+    public Conditions.ConditionSet? ConditionSet { get; set; }
 
     public bool HookTimerEnabled;
     public double MinHookTimer;
@@ -144,10 +155,19 @@ public class BaseBiteConfig
     {
         ImGui.Indent();
 
-        DrawUtil.Checkbox(UIStrings.Prize_Catch_Required, ref PrizeCatchReq);
-        
-        DrawUtil.Checkbox(UIStrings.PrizeCatchNotActive, ref PrizeCatchNotReq);
-        
+        // 只在勾起時清另一格：舊 preset 兩格都勾時，取消其中一格要留下另一格。
+        if (DrawUtil.Checkbox(UIStrings.Prize_Catch_Required, ref PrizeCatchReq) && PrizeCatchReq)
+        {
+            PrizeCatchNotReq = false;
+            Service.Save();
+        }
+
+        if (DrawUtil.Checkbox(UIStrings.PrizeCatchNotActive, ref PrizeCatchNotReq) && PrizeCatchNotReq)
+        {
+            PrizeCatchReq = false;
+            Service.Save();
+        }
+
         ImGui.Unindent();
     }
 
@@ -173,7 +193,7 @@ public class BaseBiteConfig
     private void SetupTimer(ref double minTimeDelay, ref double maxTimeDelay)
     {
         
-        ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(100f.Scale());
         if (ImGui.InputDouble(UIStrings.MinWait, ref minTimeDelay, .1, 1, @"%.1f%"))
         {
             switch (minTimeDelay)
@@ -192,7 +212,7 @@ public class BaseBiteConfig
         ImGui.SameLine();
         ImGuiComponents.HelpMarker($"{UIStrings.HelpMarkerMinWaitTimer}\n\n{UIStrings.DoesntHaveAffectUnderChum}");
 
-        ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(100f.Scale());
         if (ImGui.InputDouble(UIStrings.MaxWait, ref maxTimeDelay, .1, 1, @"%.1f%"))
         {
             switch (maxTimeDelay)

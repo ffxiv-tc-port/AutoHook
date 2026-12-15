@@ -1,4 +1,5 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using System.Collections.Generic;
 using System.Linq;
 using AutoHook.Classes;
@@ -10,7 +11,7 @@ using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Common.Math;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 
 namespace AutoHook.Ui;
 
@@ -111,7 +112,7 @@ public class SubTabAutoCast
             var startTime = acCfg.StartTime.ToString(@"HH:mm");
             var endTime = acCfg.EndTime.ToString(@"HH:mm");
 
-            ImGui.PushItemWidth(40 * ImGuiHelpers.GlobalScale);
+            ImGui.PushItemWidth(40f.Scale());
             var startTimeGui = ImGui.InputText(@$"{UIStrings.AutoCastStartTime}", ref startTime, 5,
                 ImGuiInputTextFlags.EnterReturnsTrue);
             ImGui.PopItemWidth();
@@ -121,7 +122,7 @@ public class SubTabAutoCast
                 Service.Save();
             }
 
-            ImGui.PushItemWidth(40 * ImGuiHelpers.GlobalScale);
+            ImGui.PushItemWidth(40f.Scale());
             var endTimeGui = ImGui.InputText(@$"{UIStrings.AutoCastEndTime}", ref endTime, 5,
                 ImGuiInputTextFlags.EnterReturnsTrue);
             ImGui.PopItemWidth();
@@ -131,8 +132,6 @@ public class SubTabAutoCast
                 Service.Save();
             }
         }, UIStrings.SpecificTimeWindowHelpText);
-
-        ImGui.TextColored(ImGuiColors.DalamudOrange, UIStrings.Auto_Cast_Sort_Notice);
 
         using (var item = ImRaii.Child("###AutoCastItems", new Vector2(0, 0), true))
         {

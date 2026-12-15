@@ -1,26 +1,59 @@
-<div align="center">
+# AutoHook
 
-# AutoHook - Final Fantasy XIV Fishing Plugin
+[AutoHook](https://github.com/PunishXIV/AutoHook) 的台服移植版。全自動釣魚插件：自動拋竿、依魚訊自動提鉤，並支援刺魚。
 
-## Help us with localization
-https://crowdin.com/project/autohook
+## 功能
 
-![image](https://github.com/PunishXIV/AutoHook/assets/13919114/e032741f-c57a-4b1f-866d-af6125d05206)
+- 自動拋竿、依咬鉤型態（！／！！／！！！）與等待時間自動提鉤，可依魚種、釣餌個別設定提鉤方式（提鉤、強力提鉤、精準提鉤、雙重／三重提鉤）
+- 自動以小釣大、換釣餌，釣到指定魚後可自動切換預設或釣餌
+- 自動施放釣魚技能（撒餌、耐心、專一垂釣、大魚獵手、放生等）與使用道具
+- **自動刺魚**：依魚的尺寸與速度自動出手，可顯示刺魚命中框
+- **天氣與時段**分頁：顯示各魚的天氣與時間條件（唯讀，不會因此自動開始或停止釣魚）
+- **出海垂釣**分頁：上船之後的整趟自動化。每一站自動走到船邊拋竿、依航線／海域／時段換預設（preset）或釣餌、幻海流出現與結束時切換，航程結束就收手。每一趟都要自己按「開始」（或 `/ahocean start`），載入、進區、登入都不會自己開始；報名上船與結算畫面要自己操作；你收竿或走動時會讓位，AutoHook 被關閉時整個停下。走到船邊需搭配 vnavmesh
+- **社群預設**：從 wiki 取得他人分享的預設，也能匯出自己的預設到剪貼簿
+- 選用整合 TataruPraise：釣到稀有魚時請塔塔露念一句提醒你回來（預設只認大魚）
+- 提供 IPC 給其他插件（Questionable、ICE 等）開關自動釣魚、切換或匯入預設
 
-Repo
-```
-https://love.puni.sh/ment.json
-```
+## 指令
 
-# AutoHook is now published by [Puni.sh](https://puni.sh/)
+`/autohook`、`/ahcfg`、`/ahon`、`/ahoff`、`/ahtg`、`/ahpreset`、`/ahstart`、`/ahbait`、`/bait`、`/agpreset`、`/ahocean`
 
-[![image](https://github.com/PunishXIV/AutoHook/assets/13919114/a8a977d6-457b-4e43-8256-ca298abd9009)](https://puni.sh/)
+- `/ahocean start`／`stop`：開始／停止出海垂釣的整趟自動化
 
+## 台服版的修改
 
-Visit https://puni.sh/plugin/AutoHook for more details
+- 新增「天氣與時段」分頁（使用遊戲自己的天氣資料）
+- 新增「出海垂釣」分頁與整趟自動化（手動開始，說明見上）
+- 宇宙探索釣魚：條件式換預設讓多階段預設真的會推進、新增資料夾預設匯入 IPC（給 ICE 用）、華麗提鉤可用時優先使用
+- 宇宙探索釣魚：依尺寸計分的任務，預設沒在尺寸上花 GP 時自動補放耐心II，耐心期間改用精準提鉤／強力提鉤；每條魚都算分的任務，預設沒開的咬鉤也會提鉤（都可在設定頁調整）
+- 預設裡的游動餌自動切換會生效：送出切換後確認選中才拋竿
+- 加入台服 7.3 的新魚（含行星法恩娜的宇宙探索任務魚），預設釣法產生器選得到
+- 別的插件借走啟用開關時改用有逾時的租約，不再寫進使用者的設定檔
+- 補上 Questionable 會用到、上游卻沒註冊的 IPC 端點（換餌、自動拋竿、啟用狀態）
+- `/bait`、`/ahbait` 找不到或換不成釣餌時在聊天視窗說明原因
+- 遊戲改版後有遊戲位址對不上時，插件照常載入，只停用自動釣魚或換餌並寫明原因
+- 支援匯入上游新版格式的預設
+- 宇宙探索釣魚：每條魚都算分的任務，雙重／三重提鉤看實測起獲，還沒有實測時用內建的各任務魚池資料估算（只起 1 條的魚不放多重提鉤）
+- 釣魚術語逐條對台服資料表修正，介面繁體中文化
 
-## Join the Discord
-If you have any suggestions or reports to make, feel free to join the discord
+## 資料來源
 
-[![image](https://discordapp.com/api/guilds/1001823907193552978/embed.png?style=banner2)](https://discord.gg/Zzrcc8kmvy)
-</div>
+- `Data/FishData/cosmic_fish_momola.json`（宇宙探索各任務魚池：咬鉤力道、雙重提鉤起獲條數、能否同類拋竿、收藏品、咬鉤秒數）與 `Data/FishData/ocean_fish_momola.json`（出海垂釣各魚的咬鉤秒數、幻海／藍魚、餌與以小釣大路線，目前只隨附、插件邏輯還沒用到）：
+  出處＝魚糕 v2（fish.ffmomola.com），2026-11-25 擷取。只收 AutoHook 用得到的欄位，已對台服 7.30 資料表核對（台服還沒有的任務與魚不收）；魚名取台服資料表。插件只讀這兩個內建檔，不會連線到該網站。
+
+## 安裝
+
+1. 在遊戲內輸入 `/xlsettings` 開啟「Dalamud 設定」，到「試驗性功能」分頁的「第三方插件倉庫」加入
+   `https://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json`
+   勾選啟用後儲存。
+2. 輸入 `/xlplugins` 開啟「插件管理員」，搜尋「AutoHook」安裝。
+
+同一個插件只裝這裡的版本，不要同時安裝上游（國際服）版本。
+
+## 需要搭配的插件
+
+- 選用：[vnavmesh](https://github.com/ffxiv-tc-port/vnavmesh)（出海垂釣走到船邊）、[TataruPraise](https://github.com/ffxiv-tc-port/TataruPraise)（釣到稀有魚的語音提醒）
+
+原作者：Det，上游由 [PunishXIV](https://github.com/PunishXIV/AutoHook) 維護
+
+授權：BSD-3-Clause（見 LICENSE）

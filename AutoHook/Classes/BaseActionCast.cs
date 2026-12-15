@@ -1,9 +1,11 @@
+using ECommons.ImGuiMethods;
+using AutoHook.Conditions;
 using AutoHook.Data;
 using AutoHook.Utils;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -12,11 +14,15 @@ using System.Numerics;
 using AutoHook.Resources.Localization;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.Throttlers;
+using TcUiKit;
 
 namespace AutoHook.Classes;
 
 public abstract class BaseActionCast
 {
+    // GP 按鈕欄的起點：上游舊公式在出廠字級排出 266.67，保留這個寬度，只改成照字級放大一次（舊式把 GlobalScale 乘了兩次）。
+    private static float GpColumnX => (200f * 4f / 3f).Scale();
+
     protected BaseActionCast(string name, uint id, ActionType actionType = ActionType.Action)
     {
         Name = name;
@@ -55,6 +61,26 @@ public abstract class BaseActionCast
 
     [NonSerialized] public ActionType ActionType;
 
+    /// <summary>
+    /// 上游 config v6 起「什麼時候放」寫成條件（AH6_／AH7_／資料夾匯出才有）。
+    /// null／空群組＝不參與，既有 preset 行為不變；含不認得的條件＝不放（多放一次會耗 GP、打斷以小釣大）。
+    /// </summary>
+    public ConditionSet? ConditionSet { get; set; }
+
+    /// <summary>上游這幾種技能本來就不看條件（以小釣大II、食物、全部放生）。</summary>
+    protected virtual bool HonorsConditionSet => true;
+
+    protected virtual ConditionContext ActionConditionContext() => ConditionContext.ForAction();
+
+    private bool ConditionSetAllows()
+    {
+        if (!HonorsConditionSet || !ConditionEvaluator.HasGroups(ConditionSet))
+            return true;
+
+        return ConditionEvaluator.Passes(ConditionSet, ActionConditionContext(), unconfiguredResult: true,
+            unsupportedResult: false, where: @$"自動施放 {GetName()}");
+    }
+
     public virtual void SetThreshold(int newCost)
     {
         var actionCost = Id == IDs.Actions.ThaliaksFavor ? 0 : (int)PlayerRes.CastActionCost(Id, ActionType);
@@ -74,7 +100,7 @@ public abstract class BaseActionCast
             return false;
         }
 
-        var condition = CastCondition();
+        var condition = CastCondition() && ConditionSetAllows();
 
         var currentGp = PlayerRes.GetCurrentGp();
 
@@ -123,7 +149,7 @@ public abstract class BaseActionCast
             var x = ImGui.GetCursorPosX();
             if (ImGui.TreeNodeEx(@$"{GetName()}", ImGuiTreeNodeFlags.FramePadding))
             {
-                ImGui.SameLine(200 * ImGui.GetIO().FontGlobalScale * (ImGui.GetFontSize() / 12f));
+                ImGui.SameLine(GpColumnX);
                 DrawGpThreshold();
                 DrawUpDownArrows(availableActs);
                 ImGui.SetCursorPosX(x);
@@ -135,7 +161,7 @@ public abstract class BaseActionCast
             }
             else
             {
-                ImGui.SameLine(200 * ImGui.GetIO().FontGlobalScale * (ImGui.GetFontSize() / 12f));
+                ImGui.SameLine(GpColumnX);
                 DrawGpThreshold();
                 DrawUpDownArrows(availableActs);
             }
@@ -148,9 +174,9 @@ public abstract class BaseActionCast
                 Service.Save();
             }
 
-            ImGui.SameLine(0, 28);
+            ImGui.SameLine(0, 28f.Scale());
             ImGui.Text(@$"{GetName()}");
-            ImGui.SameLine(200 * ImGui.GetIO().FontGlobalScale * (ImGui.GetFontSize() / 12f));
+            ImGui.SameLine(GpColumnX);
             DrawGpThreshold();
             DrawUpDownArrows(availableActs);
         }
@@ -175,7 +201,9 @@ public abstract class BaseActionCast
 
         ImGui.SameLine();
 
-        if (!availableActs.Any(x => x.Priority < Priority && !x.IsExcludedPriority))
+        // 按下箭頭會在中間交換優先序；EndDisabled 必須照推入當下的判定，不能重算。
+        var upDisabled = !availableActs.Any(x => x.Priority < Priority && !x.IsExcludedPriority);
+        if (upDisabled)
             ImGui.BeginDisabled();
 
         if (ImGui.ArrowButton(@"###UpArrow", ImGuiDir.Up))
@@ -189,12 +217,14 @@ public abstract class BaseActionCast
             }
         }
 
-        if (!availableActs.Any(x => x.Priority < Priority && !x.IsExcludedPriority))
+        if (upDisabled)
             ImGui.EndDisabled();
+        TcUi.HoverTip(UIStrings.Auto_Cast_Sort_Notice);
 
         ImGui.SameLine();
 
-        if (!availableActs.Any(x => x.Priority > Priority && !x.IsExcludedPriority))
+        var downDisabled = !availableActs.Any(x => x.Priority > Priority && !x.IsExcludedPriority);
+        if (downDisabled)
             ImGui.BeginDisabled();
 
         if (ImGui.ArrowButton(@"###DownArrow", ImGuiDir.Down))
@@ -208,8 +238,9 @@ public abstract class BaseActionCast
             }
         }
 
-        if (!availableActs.Any(x => x.Priority > Priority && !x.IsExcludedPriority))
+        if (downDisabled)
             ImGui.EndDisabled();
+        TcUi.HoverTip(UIStrings.Auto_Cast_Sort_Notice);
     }
 
     public virtual void DrawGpThreshold()
@@ -217,12 +248,12 @@ public abstract class BaseActionCast
         ImGui.PushID(@$"{GetName()}_gp");
         if (ImGui.Button($"GP"))
         {
-            ImGui.OpenPopup(str_id: @"gp_cfg");
+            ImGui.OpenPopup(strId: @"gp_cfg");
         }
 
         if (ImGui.BeginPopup(@"gp_cfg"))
         {
-            using (var item = ImRaii.Child("###gp_cfg2", new Vector2(175, 125), true))
+            using (var item = ImRaii.Child("###gp_cfg2", new Vector2(175, 125).Scale(), true))
             {
                 if (ImGui.Button(@" X "))
                     ImGui.CloseCurrentPopup();
@@ -250,7 +281,7 @@ public abstract class BaseActionCast
 
                 //ImGui.SameLine();
 
-                ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(100f.Scale());
                 if (ImGui.InputInt(UIStrings.GP, ref GpThreshold, 1, 1))
                 {
                     GpThreshold = Math.Max(GpThreshold, 0);

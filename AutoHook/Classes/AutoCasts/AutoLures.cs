@@ -1,11 +1,13 @@
-﻿using AutoHook.Data;
+﻿using AutoHook.Conditions;
+using AutoHook.Data;
 using AutoHook.Resources.Localization;
 using AutoHook.Utils;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using System;
 using System.Linq;
 using AutoHook.Enums;
 using ECommons.Throttlers;
+using TcUiKit;
 using static AutoHook.Enums.FishingState;
 
 namespace AutoHook.Classes.AutoCasts;
@@ -38,6 +40,9 @@ public class AutoLures : BaseActionCast
             return false;
 
         if (Service.BaitManager.FishingState is not (NormalFishing or LureFishing))
+            return false;
+
+        if (CosmicMultiHookYield.ShouldSkipLures(LureTarget))
             return false;
 
         if (OnlyCastLarge && !PlayerRes.HasAnyStatus([IDs.Status.AnglersFortune, IDs.Status.PrizeCatch]))
@@ -96,7 +101,15 @@ public class AutoLures : BaseActionCast
         }
 
         ImGui.SameLine();
-        DrawUtil.Info($"{UIStrings.SpecialFishExemple} {GameRes.LureFishes.FirstOrDefault()?.Name}");
+        if (DrawUtil.Info())
+            TcUi.Tooltip($"{UIStrings.SpecialFishExemple} {GameRes.LureFishes.FirstOrDefault()?.Name}");
+
+        ImGui.SameLine();
+        if (ImGui.RadioButton(UIStrings.NotSpecial, LureTarget == LureTarget.NotSpecial))
+        {
+            LureTarget = LureTarget.NotSpecial;
+            Service.Save();
+        }
 
         if (DrawUtil.EditNumberField(UIStrings.MaxAttempts, ref stack, "", 1))
         {
@@ -112,14 +125,23 @@ public class AutoLures : BaseActionCast
         DrawUtil.DrawTreeNodeEx(UIStrings.Identical_Cast_Options, DrawIdenticalCast);
     };
 
-    public void TryCasting(bool lureSuccess)
+    /// <summary>這一竿已經過了幾秒；只給條件裡的 BiteTimerCD／ChumTimerCD 用（上游在拋竿中用同一個計時）。</summary>
+    private double? _castElapsedSeconds;
+
+    protected override ConditionContext ActionConditionContext() => ConditionContext.ForAction(_castElapsedSeconds);
+
+    /// <param name="holdCancel">「沒魚影就歇竿」這一竿要不要先不收；只在真的要收竿時才呼叫（同一竿重複呼叫要回同一個答案）。</param>
+    public void TryCasting(bool lureSuccess, double? castElapsedSeconds = null, Func<bool>? holdCancel = null)
     {
         if (!EzThrottler.Check("CastingLure"))
             return;
 
+        _castElapsedSeconds = castElapsedSeconds;
+
         if (PlayerRes.GetStatusStacks(StatusId) >= LureStacks && CancelAttempt && !lureSuccess)
         {
-            PlayerRes.CastActionDelayed(IDs.Actions.Rest);
+            if (holdCancel?.Invoke() != true)
+                PlayerRes.CastActionDelayed(IDs.Actions.Rest);
             return;
         }
 
@@ -127,6 +149,7 @@ public class AutoLures : BaseActionCast
             return;
 
         PlayerRes.CastActionDelayed(Id);
+        // 實機量過：狀態列層數與伺服器的階梯訊息同步，兩層間隔最短約 2.53 秒 ⇒ 這個節流不會擋到下一層。
         EzThrottler.Throttle("CastingLure", 2500);
     }
 

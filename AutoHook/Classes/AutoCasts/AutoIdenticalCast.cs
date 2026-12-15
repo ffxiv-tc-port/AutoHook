@@ -1,9 +1,10 @@
 ﻿using System;
+using ECommons.ImGuiMethods;
 using AutoHook.Data;
 using AutoHook.Resources.Localization;
 using AutoHook.Utils;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 
 namespace AutoHook.Classes.AutoCasts;
 
@@ -69,7 +70,7 @@ public class AutoIdenticalCast : BaseActionCast
         
         ImGui.SameLine();
         
-        ImGui.SetNextItemWidth(30);
+        ImGui.SetNextItemWidth(30f.Scale());
         if (ImGui.InputInt(UIStrings.TimeS, ref stack, 0, 0))
         {
             CaughtAmountLimit = Math.Max(1, Math.Min(stack, 999));

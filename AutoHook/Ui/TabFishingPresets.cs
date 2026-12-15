@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Text;
 using AutoHook.Classes;
 using AutoHook.Configurations;
 using AutoHook.Enums;
@@ -13,7 +14,7 @@ using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.ImGuiMethods;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using Newtonsoft.Json;
 
 namespace AutoHook.Ui;
@@ -45,6 +46,14 @@ public class TabFishingPresets : BaseTab
     private Dictionary<Guid, string> _presetImportNames = new();
     private Guid? _renamePresetId = null;
 
+    // 篩選字只在記憶體；命中集合只在輸入改變或預設集數量改變時重建，每幀不配置。
+    private readonly byte[] _filterBuf = new byte[256];
+    private string _filterText = string.Empty;
+    private readonly HashSet<Guid> _filterHits = new();
+    private int _filterPresetCount = -1;
+
+    private bool Filtering => _filterText.Length > 0;
+
     public override void DrawHeader()
     {
         DrawTabDescription(UIStrings.TabPresets_DrawHeader_NewTabDescription);
@@ -56,7 +65,7 @@ public class TabFishingPresets : BaseTab
     private void DrawPresetGenTab()
     {
         ImGui.PushID(@"PresetGen");
-        ImGui.SetNextItemWidth(500);
+        ImGui.SetNextItemWidth(500f.Scale());
         if (ImGui.Begin(UIStrings.PresetGen, ref OpenPresetGen, ImGuiWindowFlags.AlwaysUseWindowPadding))
             PresetCreator.DrawPresetGenerator();
 
@@ -85,13 +94,19 @@ public class TabFishingPresets : BaseTab
             if (!table)
                 return;
 
+            // 所有欄位要在第一次 TableNextColumn 之前宣告，之後版面已鎖定。
             ImGui.TableSetupColumn($"###OptionColumn", ImGuiTableColumnFlags.WidthStretch, 2f);
+            ImGui.TableSetupColumn($"###PresetColumn", ImGuiTableColumnFlags.WidthStretch, 1f);
+
             ImGui.TableNextColumn();
             using (var left = ImRaii.Child($"###OptionSide"))
-                DrawPresetOptions(displayed);
+            {
+                if (left)
+                    DrawPresetOptions(displayed);
+            }
 
-            ImGui.TableSetupColumn($"###PresetColumn", ImGuiTableColumnFlags.WidthStretch, 1f);
             ImGui.TableNextColumn();
+            // 刻意不判 right：裡面會開資料夾對話框，子視窗被裁掉時也照舊處理。
             using (var right = ImRaii.Child($"###PresetSide"))
             {
                 DrawPresetButtons();
@@ -105,6 +120,8 @@ public class TabFishingPresets : BaseTab
                 {
                     DrawRenameFolderPopup();
                 }
+
+                DrawPresetFilter();
 
                 using var list = ImRaii.ListBox("preset_list", ImGui.GetContentRegionAvail());
                 if (!list)
@@ -121,19 +138,28 @@ public class TabFishingPresets : BaseTab
 
                 ImGui.Separator();
 
+                var filtering = Filtering;
+
                 // Draw folders
                 for (int folderIndex = 0; folderIndex < _basePreset.Folders.Count; folderIndex++)
                 {
+                    if (filtering && !FolderHasFilterHit(_basePreset.Folders[folderIndex]))
+                        continue;
+
                     DrawFolder(_basePreset.Folders[folderIndex], folderIndex);
                 }
 
                 // Draw non-folder presets
-                for (var i = 0; i < _basePreset.PresetList.Count; i++)
+                // 直接讀 CustomPresets：PresetList 每讀一次就複製整份，迴圈裡讀兩次＝每幀 O(N²) 配置。
+                for (var i = 0; i < _basePreset.CustomPresets.Count; i++)
                 {
-                    var preset = _basePreset.PresetList[i];
+                    var preset = _basePreset.CustomPresets[i];
 
                     // Skip presets that are inside a folder
                     if (_basePreset.IsPresetInAnyFolder(preset.UniqueId))
+                        continue;
+
+                    if (filtering && !_filterHits.Contains(preset.UniqueId))
                         continue;
 
                     if (preset is CustomPresetConfig customPreset)
@@ -143,10 +169,58 @@ public class TabFishingPresets : BaseTab
         }
     }
 
+    private void DrawPresetFilter()
+    {
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+        if (ImGui.InputTextWithHint("##presetFilter", UIStrings.Search_Hint, _filterBuf))
+        {
+            var len = _filterBuf.AsSpan().IndexOf((byte)0);
+            SetPresetFilter(Encoding.UTF8.GetString(_filterBuf, 0, len < 0 ? _filterBuf.Length : len));
+        }
+        else if (Filtering && _filterPresetCount != _basePreset.CustomPresets.Count)
+        {
+            RebuildFilterHits();
+        }
+    }
+
+    private void SetPresetFilter(string text)
+    {
+        _filterText = text.Trim();
+        RebuildFilterHits();
+    }
+
+    private void RebuildFilterHits()
+    {
+        _filterHits.Clear();
+        _filterPresetCount = _basePreset.CustomPresets.Count;
+        if (!Filtering)
+            return;
+
+        foreach (var preset in _basePreset.CustomPresets)
+        {
+            if ((preset.PresetName ?? string.Empty).Contains(_filterText, StringComparison.OrdinalIgnoreCase))
+                _filterHits.Add(preset.UniqueId);
+        }
+    }
+
+    private bool FolderHasFilterHit(PresetFolder folder)
+    {
+        foreach (var presetId in folder.PresetIds)
+        {
+            if (_filterHits.Contains(presetId))
+                return true;
+        }
+
+        return false;
+    }
+
     private void DrawFolder(PresetFolder folder, int folderIndex)
     {
         bool isOpen;
-        using (var id = ImRaii.PushId($"folder_{folder.UniqueId}"))
+        // 篩選中：拖曳全關（不在看不見的項目之間重排）；樹節點換一層 ID 強制展開，
+        // 不寫一般 ID 的開合狀態、也不寫回 folder.IsExpanded，清空後開合照舊。
+        var filtering = Filtering;
+        using (var id = ImRaii.PushId($"{(filtering ? "filtered_" : string.Empty)}folder_{folder.UniqueId}"))
         {
             var icon = folder.IsExpanded ? FontAwesomeIcon.FolderOpen : FontAwesomeIcon.Folder;
 
@@ -165,6 +239,9 @@ public class TabFishingPresets : BaseTab
             string displayName = $"{folder.FolderName} ({folder.PresetIds.Count})";
 
             // Draw folder with tree node
+            if (filtering)
+                ImGui.SetNextItemOpen(true);
+
             isOpen = ImGui.TreeNodeEx(displayName,
                 ImGuiTreeNodeFlags.AllowItemOverlap |
                 ImGuiTreeNodeFlags.SpanAvailWidth |
@@ -174,14 +251,14 @@ public class TabFishingPresets : BaseTab
                 ImGui.PopStyleColor();
 
             // Handle drag and drop onto folder
-            if (ImGui.BeginDragDropTarget())
+            if (!filtering && ImGui.BeginDragDropTarget())
             {
                 // Accept preset drops from outside folders
                 if (ImGuiDragDrop.AcceptDragDropPayload("PRESET_ORDER", out int itemIndex))
                 {
                     if (ImGui.IsMouseReleased(ImGuiMouseButton.Left))
                     {
-                        var preset = _basePreset.PresetList[itemIndex];
+                        var preset = _basePreset.CustomPresets[itemIndex];
                         folder.AddPreset(preset.UniqueId);
                         Service.Save();
                     }
@@ -232,7 +309,7 @@ public class TabFishingPresets : BaseTab
             }
 
             // Folder drag source
-            if (ImGui.BeginDragDropSource())
+            if (!filtering && ImGui.BeginDragDropSource())
             {
                 ImGuiDragDrop.SetDragDropPayload("FOLDER_ORDER", folderIndex);
                 ImGui.Text($"{UIStrings.MovingFolder_} {folder.FolderName}");
@@ -241,7 +318,7 @@ public class TabFishingPresets : BaseTab
             }
 
             // Handle folder reordering
-            if (ImGui.BeginDragDropTarget())
+            if (!filtering && ImGui.BeginDragDropTarget())
             {
                 if (ImGuiDragDrop.AcceptDragDropPayload("FOLDER_ORDER", out int sourceFolderIndex))
                 {
@@ -262,7 +339,7 @@ public class TabFishingPresets : BaseTab
             DrawFolderContextMenu(folder);
 
             // Update folder expand state
-            if (isOpen != folder.IsExpanded)
+            if (!filtering && isOpen != folder.IsExpanded)
             {
                 folder.IsExpanded = isOpen;
                 Service.Save();
@@ -274,11 +351,19 @@ public class TabFishingPresets : BaseTab
         {
             foreach (var presetId in folder.PresetIds)
             {
-                var preset = _basePreset.CustomPresets.FirstOrDefault(p => p.UniqueId == presetId);
-                if (preset != null)
+                // 第一個 UniqueId 相符者與其索引（CustomPresetConfig.Equals 只比 UniqueId，與原 FirstOrDefault＋IndexOf 同結果）。
+                var presets = _basePreset.CustomPresets;
+                for (var index = 0; index < presets.Count; index++)
                 {
-                    int index = _basePreset.CustomPresets.IndexOf(preset);
-                    DrawItemInFolder(preset, index, folder);
+                    var preset = presets[index];
+                    if (preset.UniqueId == presetId)
+                    {
+                        if (filtering && !_filterHits.Contains(presetId))
+                            break;
+
+                        DrawItemInFolder(preset, index, folder);
+                        break;
+                    }
                 }
             }
 
@@ -288,12 +373,13 @@ public class TabFishingPresets : BaseTab
 
     private void DrawItemInFolder(CustomPresetConfig preset, int i, PresetFolder folder)
     {
-        using var id = ImRaii.PushId(preset.UniqueId.ToString());
-        var selected = _basePreset.SelectedGuid == preset.UniqueId.ToString();
+        // 插值字串直接寫進 ImU8String 緩衝，ID 位元組與 ToString() 相同；兩處都不配置字串。
+        using var id = ImRaii.PushId($"{preset.UniqueId}");
+        var selected = BasePreset.GuidTextEquals(_basePreset.SelectedGuid, preset.UniqueId);
         var color = selected ? ImGuiColors.DalamudOrange : ImGuiColors.DalamudWhite;
 
         // Indent to show hierarchy
-        ImGui.Indent(10);
+        ImGui.Indent(10f.Scale());
 
         using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
         {
@@ -311,9 +397,9 @@ public class TabFishingPresets : BaseTab
             }
         }
 
-        ImGui.Unindent(10);
+        ImGui.Unindent(10f.Scale());
 
-        if (ImGui.BeginDragDropSource())
+        if (!Filtering && ImGui.BeginDragDropSource())
         {
             // Use a different drag type to identify presets from folders
             ImGuiDragDrop.SetDragDropPayload("PRESET_IN_FOLDER", preset.UniqueId);
@@ -321,7 +407,7 @@ public class TabFishingPresets : BaseTab
             ImGui.EndDragDropSource();
         }
 
-        if (ImGui.BeginDragDropTarget())
+        if (!Filtering && ImGui.BeginDragDropTarget())
         {
             if (ImGuiDragDrop.AcceptDragDropPayload("PRESET_IN_FOLDER", out Guid presetId))
             {
@@ -371,8 +457,9 @@ public class TabFishingPresets : BaseTab
 
     private void DrawItem(CustomPresetConfig preset, int i)
     {
-        using var id = ImRaii.PushId(preset.UniqueId.ToString());
-        var selected = _basePreset.SelectedGuid == preset.UniqueId.ToString();
+        // 插值字串直接寫進 ImU8String 緩衝，ID 位元組與 ToString() 相同；兩處都不配置字串。
+        using var id = ImRaii.PushId($"{preset.UniqueId}");
+        var selected = BasePreset.GuidTextEquals(_basePreset.SelectedGuid, preset.UniqueId);
         var color = selected ? ImGuiColors.DalamudOrange : ImGuiColors.DalamudWhite;
         using (var a = ImRaii.PushColor(ImGuiCol.Text, color))
         {
@@ -390,14 +477,14 @@ public class TabFishingPresets : BaseTab
             }
         }
 
-        if (ImGui.BeginDragDropSource())
+        if (!Filtering && ImGui.BeginDragDropSource())
         {
             ImGuiDragDrop.SetDragDropPayload("PRESET_ORDER", i);
             ImGui.Text($"{UIStrings.Moving_} {preset.PresetName}");
             ImGui.EndDragDropSource();
         }
 
-        if (ImGui.BeginDragDropTarget())
+        if (!Filtering && ImGui.BeginDragDropTarget())
         {
             if (ImGuiDragDrop.AcceptDragDropPayload("PRESET_ORDER", out int itemIndex))
             {
@@ -539,7 +626,7 @@ public class TabFishingPresets : BaseTab
                             }
                         }
 
-                        ImGui.Indent(10);
+                        ImGui.Indent(10f.Scale());
 
                         foreach (var preset in _tempImportFolder.Value.Presets)
                         {
@@ -558,7 +645,7 @@ public class TabFishingPresets : BaseTab
                             if (_renamePresetId == preset.UniqueId)
                             {
                                 // Show input field for renaming
-                                ImGui.SetNextItemWidth(200);
+                                ImGui.SetNextItemWidth(200f.Scale());
                                 if (ImGui.InputText("##renameField", ref _tempImportName, 100, 
                                     ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
                                 {
@@ -595,13 +682,13 @@ public class TabFishingPresets : BaseTab
                             ImGui.PopID();
                         }
 
-                        ImGui.Unindent(10);
+                        ImGui.Unindent(10f.Scale());
                         ImGui.TreePop();
                     }
 
                     ImGui.Separator();
 
-                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0).Scale()))
                     {
                         // Count how many presets are actually selected for import
                         int selectedCount = _tempImportFolder.Value.Presets.Count(p => _selectedPresetsForImport[p.UniqueId]);
@@ -645,7 +732,7 @@ public class TabFishingPresets : BaseTab
 
                     ImGui.SameLine();
 
-                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
                     {
                         _tempImportFolder = null;
                         _selectedPresetsForImport = null;
@@ -667,7 +754,7 @@ public class TabFishingPresets : BaseTab
                     if (ImGui.InputText(UIStrings.PresetName, ref name, 64, ImGuiInputTextFlags.AutoSelectAll))
                         _tempImportPreset.RenamePreset(name);
 
-                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.Import, new Vector2(120, 0).Scale()))
                     {
                         Service.Save();
                         _basePreset.AddNewPreset(_tempImportPreset);
@@ -679,7 +766,7 @@ public class TabFishingPresets : BaseTab
 
                     ImGui.SameLine();
 
-                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+                    if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
                     {
                         ImGui.CloseCurrentPopup();
                     }
@@ -697,7 +784,7 @@ public class TabFishingPresets : BaseTab
     {
         ImGui.OpenPopup(UIStrings.CreateNewFolder);
 
-        ImGui.SetNextWindowSize(new Vector2(300, 120));
+        ImGui.SetNextWindowSize(new Vector2(300, 120).Scale());
         if (ImGui.BeginPopupModal(UIStrings.CreateNewFolder, ref promptingForFolderName, ImGuiWindowFlags.NoResize))
         {
             ImGui.Text(UIStrings.FolderNameHint);
@@ -708,7 +795,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.Spacing();
 
-            if (ImGui.Button(UIStrings.Create, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.Create, new Vector2(120, 0).Scale()))
             {
                 if (!string.IsNullOrWhiteSpace(newFolderName))
                 {
@@ -720,7 +807,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.SameLine();
 
-            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
             {
                 newFolderName = string.Empty;
                 promptingForFolderName = false;
@@ -734,7 +821,7 @@ public class TabFishingPresets : BaseTab
     {
         ImGui.OpenPopup(UIStrings.RenameFolder);
 
-        ImGui.SetNextWindowSize(new Vector2(300, 120));
+        ImGui.SetNextWindowSize(new Vector2(300, 120).Scale());
         bool isOpen = true;
         if (ImGui.BeginPopupModal(UIStrings.RenameFolder, ref isOpen, ImGuiWindowFlags.NoResize))
         {
@@ -746,7 +833,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.Spacing();
 
-            if (ImGui.Button(UIStrings.Rename, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.Rename, new Vector2(120, 0).Scale()))
             {
                 if (!string.IsNullOrWhiteSpace(renameFolderName) && renameFolderId.HasValue)
                 {
@@ -763,7 +850,7 @@ public class TabFishingPresets : BaseTab
 
             ImGui.SameLine();
 
-            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0)))
+            if (ImGui.Button(UIStrings.DrawImportExport_Cancel, new Vector2(120, 0).Scale()))
             {
                 renameFolderName = string.Empty;
                 renameFolderId = null;
@@ -781,7 +868,7 @@ public class TabFishingPresets : BaseTab
 
     private void DrawFolderContextMenu(PresetFolder folder)
     {
-        if (!ImGui.BeginPopupContextItem())
+        if (!ImGui.BeginPopupContextItem((string?)null))
             return;
 
         if (ImGui.Selectable(UIStrings.Rename, false, ImGuiSelectableFlags.DontClosePopups))

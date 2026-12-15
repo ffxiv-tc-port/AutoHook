@@ -93,7 +93,14 @@ public class FishingPresets : BasePreset
     
     public bool IsPresetInAnyFolder(Guid presetId)
     {
-        return Folders.Any(f => f.ContainsPreset(presetId));
+        // 預設集清單每幀對每個預設集呼叫一次；不用 Any(lambda)，免每次配置閉包與委派。
+        foreach (var folder in Folders)
+        {
+            if (folder.ContainsPreset(presetId))
+                return true;
+        }
+
+        return false;
     }
     
     public PresetFolder? GetFolderContainingPreset(Guid presetId)
@@ -102,4 +109,6 @@ public class FishingPresets : BasePreset
     }
 
     [JsonIgnore] public override List<BasePresetConfig> PresetList => CustomPresets.Cast<BasePresetConfig>().ToList();
+
+    public override IReadOnlyList<BasePresetConfig> ViewPresets() => CustomPresets;
 }
