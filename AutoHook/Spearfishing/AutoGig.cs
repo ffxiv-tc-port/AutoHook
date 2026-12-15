@@ -161,14 +161,18 @@ internal class AutoGig : Window, IDisposable
         }
 
 
+        ObserveSlot(0, _addon->Fish1);
+        ObserveSlot(1, _addon->Fish2);
+        ObserveSlot(2, _addon->Fish3);
+
         if (_gigCfg is { AutoGigEnabled: true, } && !IsSuppressedByLease())
         {
             if (!PlayerRes.HasStatus(IDs.Status.NaturesBounty) && _gigCfg.NatureBountyBeforeFish)
                 PlayerRes.CastActionDelayed(IDs.Actions.NaturesBounty);
             
-            GigFish(_addon->Fish1, _addon->Fish1Node);
-            GigFish(_addon->Fish2, _addon->Fish2Node);
-            GigFish(_addon->Fish3, _addon->Fish3Node);
+            GigFish(0, _addon->Fish1, _addon->Fish1Node);
+            GigFish(1, _addon->Fish2, _addon->Fish2Node);
+            GigFish(2, _addon->Fish3, _addon->Fish3Node);
         }
     }
 
@@ -196,7 +200,7 @@ internal class AutoGig : Window, IDisposable
         return true;
     }
 
-    private unsafe void GigFish(SpearfishWindow.Info info, AtkResNode* node)
+    private unsafe void GigFish(int slot, SpearfishWindow.Info info, AtkResNode* node)
     {
         var drawList = ImGui.GetWindowDrawList();
 
@@ -208,6 +212,7 @@ internal class AutoGig : Window, IDisposable
             PlayerRes.CastActionDelayed(_gigCfg.ThaliaksFavor.Id, _gigCfg.ThaliaksFavor.ActionType,
                 UIStrings.Thaliaks_Favor);
 
+        _gigLogged[slot] &= info.Available;
         if (!info.Available)
             return;
 
@@ -245,8 +250,11 @@ internal class AutoGig : Window, IDisposable
 
         if (fishHitbox >= (centerX - gigHitbox) && fishHitbox <= (centerX + gigHitbox))
         {
+            LogGig(slot, info, fish);
             _taskManager.Enqueue(() => { Chat.Instance.ExecuteCommand($"/ac \"{Gig}\""); });
         }
+        else
+            _gigLogged[slot] = false;
     }
 
     private BaseGig? CheckFish(SpearfishWindow.Info info)
@@ -329,16 +337,56 @@ internal class AutoGig : Window, IDisposable
     private void SetFishTargets()
     {
         currentNode = 0;
+        Array.Clear(_gigLogged);
+        Array.Clear(_fishSeen);
 
         var tm = Service.TargetManager;
 
-        if (tm.Target == null)
+        if (tm.Target != null && tm.Target.ObjectKind == ObjectKind.GatheringPoint)
+            currentNode = (int)tm.Target.BaseId;
+
+        LogWindowOpened(tm.Target == null ? @"沒有目標" : $"目標類型 {tm.Target.ObjectKind}");
+    }
+
+    /// <summary>要使用者回報的診斷：判斷刺魚點與 preset 篩選對不對的唯一證據，每次開窗一行。</summary>
+    private void LogWindowOpened(string targetDesc)
+    {
+        var preset = _gigCfg.SelectedPreset;
+        var matched = preset?.GetGigCurrentNode(currentNode).Count ?? 0;
+        Service.PluginLog.Information(
+            $"[自動刺魚] 刺魚視窗開啟：刺魚點 {(currentNode == 0 ? $"＝0（讀不到，{targetDesc}；依 preset 的魚一條都不會刺）" : currentNode.ToString())}，" +
+            $"preset「{preset?.PresetName ?? @"（未選）"}」本點符合 {matched} 種，" +
+            $"開關＝{_gigCfg.AutoGigEnabled}、全部都刺＝{_gigCfg.CatchAll}、租約壓制＝{PluginEnabledLeases.AnySuppressing}。");
+    }
+
+    /// <summary>三格魚各自「這次經過已記過一行」；離開判定區或消失時重置。</summary>
+    private readonly bool[] _gigLogged = new bool[3];
+
+    /// <summary>三格魚上一幀是否出現；只在出現的那一幀記一行。</summary>
+    private readonly bool[] _fishSeen = new bool[3];
+
+    private void ObserveSlot(int slot, SpearfishWindow.Info info)
+    {
+        var firstSeen = info.Available && !_fishSeen[slot];
+        _fishSeen[slot] = info.Available;
+        if (!firstSeen)
             return;
 
-        if (tm.Target.ObjectKind != ObjectKind.GatheringPoint)
+        var fish = _gigCfg.CatchAll ? null : CheckFish(info);
+        Service.PluginLog.Information(
+            $"[自動刺魚] 第 {slot + 1} 格出現魚：大小 {info.Size}／速度 {info.Speed}，" +
+            $"{(_gigCfg.CatchAll ? @"全部都刺" : fish == null ? @"preset 本點沒有這個大小＋速度的魚" : $"對上「{fish.Fish?.Name ?? @"?"}」({fish.Fish?.ItemId ?? 0}){(fish.Enabled ? "" : @"（已停用）")}")}，刺魚點 {currentNode}。");
+    }
+
+    private void LogGig(int slot, SpearfishWindow.Info info, BaseGig fish)
+    {
+        if (_gigLogged[slot])
             return;
 
-        currentNode = (int)tm.Target.BaseId;
+        _gigLogged[slot] = true;
+        Service.PluginLog.Information(
+            $"[自動刺魚] 出手：第 {slot + 1} 格，視窗讀到 大小 {info.Size}／速度 {info.Speed}，" +
+            $"{(_gigCfg.CatchAll ? @"全部都刺" : $"對上「{fish.Fish?.Name ?? @"?"}」({fish.Fish?.ItemId ?? 0})")}，刺魚點 {currentNode}。");
     }
 
     public override unsafe void PreDraw()

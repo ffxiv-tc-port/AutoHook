@@ -108,13 +108,15 @@ public class AutoHook : IDalamudPlugin
         }
         
         HookManager = new FishingManager();
-        AutoHookIpc = new AutoHookIPC();
         OceanTrip = new OceanTrip();
 
         // 「前一個時段的天氣」問不到遊戲（負 offset 會靜默算錯、API13 沒有 GetPreviousWeather），
         // 只能趁它還是「目前時段」的時候抄下來。每幀先比一次 TickCount64 就返回，
         // 真正的取樣最多 5 秒一次。
         _weatherWatcher = new WeatherWatcher();
+
+        // IPC 端點最後才註冊：之前任何一步擲例外都不會留下半建好的端點給別的插件呼叫。
+        AutoHookIpc = new AutoHookIPC();
 
 #if (DEBUG)
         OnOpenConfigUi();

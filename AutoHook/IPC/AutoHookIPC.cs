@@ -1,4 +1,5 @@
 ﻿using System;
+using AutoHook.Classes;
 using AutoHook.Configurations;
 using System.Collections.Generic;
 using System.Linq;
@@ -126,6 +127,10 @@ public class AutoHookIPC
             IpcConfigOverrides.AutoGigEnabledKey);
     }
 
+    /// <summary>讀「啟用自動魚叉」的欄位值；別的插件借用中時回借用的值，語意同 <see cref="GetAutoStartFishing"/>。</summary>
+    [EzIPC]
+    public bool GetAutoGigState() => _cfg.AutoGigConfig.AutoGigEnabled;
+
     /// <summary>
     /// 讀取「沒在釣魚時自動拋竿」的開關（<see cref="Configuration.AutoStartFishing"/>）。
     /// </summary>
@@ -179,6 +184,110 @@ public class AutoHookIPC
             _cfg.AutoGigConfig.Presets.FirstOrDefault(x => x.PresetName == preset);
         Service.Save();
     }
+
+    /// <summary>目前選取的魚叉 preset 名稱；沒選回空字串，逾時回 <see langword="null"/>（＝不知道，呼叫端不要拿去還原）。</summary>
+    [EzIPC]
+    public string? GetSelectedGigPresetName()
+        => ForwardToFramework<string?>(nameof(GetSelectedGigPresetName),
+            () => _cfg.AutoGigConfig.SelectedPreset?.PresetName ?? string.Empty, null);
+
+    /// <summary>
+    /// 用這些道具 id 裡的魚叉魚（<c>fish_list.json</c> 的 <c>IsSpearFish</c>）建一個匿名魚叉 preset 並選取。
+    /// 刺魚點篩選由 <c>AutoGig</c> 依目標的 GatheringPoint 列號自己做，呼叫端只給道具 id。
+    /// </summary>
+    /// <returns>preset 名稱（<c>anon_gig_</c> 開頭、不重複）；一條可用的魚都沒有、逾時或失敗回空字串，不擲例外。</returns>
+    /// <remarks>收尾請用 <see cref="DeleteAnonymousGigPreset"/> 刪自己建的那一個；沒收尾就會留在使用者的設定檔裡。</remarks>
+    [EzIPC]
+    public string CreateAndSelectAnonymousGigPreset(uint[] itemIds)
+        => ForwardToFramework(nameof(CreateAndSelectAnonymousGigPreset),
+            () => CreateAndSelectAnonymousGigPresetCore(itemIds), string.Empty);
+
+    /// <summary><see cref="CreateAndSelectAnonymousGigPreset"/> 的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
+    private string CreateAndSelectAnonymousGigPresetCore(uint[]? itemIds)
+    {
+        try
+        {
+            var requested = (itemIds ?? Array.Empty<uint>()).Distinct().ToList();
+            var gigs = new List<BaseGig>();
+            var unknown = new List<uint>();
+            foreach (var id in requested)
+            {
+                var fish = GameRes.ImportedFishes.FirstOrDefault(f => f.IsSpearFish && f.ItemId == id);
+                if (fish == null)
+                    unknown.Add(id);
+                else
+                    gigs.Add(new BaseGig(0) { Fish = fish });
+            }
+
+            if (gigs.Count == 0)
+            {
+                Service.PluginLog.Information(
+                    $"[IPC] CreateAndSelectAnonymousGigPreset：{requested.Count} 個道具都不在魚叉魚資料裡（{string.Join(@",", requested)}），沒有建立 preset。");
+                return string.Empty;
+            }
+
+            var gigCfg = _cfg.AutoGigConfig;
+            var name = UniqueName(gigCfg.Presets.Select(p => p.PresetName),
+                $"{AnonGigPrefix}{gigs[0].Fish!.Name}{(gigs.Count > 1 ? $" 等 {gigs.Count} 種" : "")}");
+            var preset = new AutoGigConfig(name) { Gigs = gigs };
+
+            gigCfg.Presets.Add(preset);
+            gigCfg.SelectedPreset = preset;
+            Service.Save();
+
+            Service.PluginLog.Information(
+                $"[IPC] CreateAndSelectAnonymousGigPreset：已建立並選取「{name}」，魚 {gigs.Count} 種（{string.Join(@",", gigs.Select(g => g.Fish!.ItemId))}）" +
+                (unknown.Count > 0 ? $"，不在魚叉魚資料裡而略過 {unknown.Count} 個（{string.Join(@",", unknown)}）" : "") +
+                $"；目前 AutoGig 開關＝{gigCfg.AutoGigEnabled}、全部都刺＝{gigCfg.CatchAll}。");
+            return name;
+        }
+        catch (Exception e)
+        {
+            Service.PluginLog.Error(e, "[IPC] CreateAndSelectAnonymousGigPreset：建立魚叉 preset 失敗");
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 刪掉<b>一個</b>指定名稱的匿名魚叉 preset；它正被選取時一併清掉選取。
+    /// 名稱不帶 <see cref="AnonPrefix"/> 一律不刪（使用者自己的魚叉 preset 永遠碰不到）。
+    /// </summary>
+    /// <returns>真的刪掉了才回 <see langword="true"/>；找不到、不是匿名、逾時或失敗回 <see langword="false"/>，不擲例外。</returns>
+    [EzIPC]
+    public bool DeleteAnonymousGigPreset(string name)
+        => ForwardToFramework(nameof(DeleteAnonymousGigPreset), () => DeleteAnonymousGigPresetCore(name), false);
+
+    /// <summary><see cref="DeleteAnonymousGigPreset"/> 的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
+    private bool DeleteAnonymousGigPresetCore(string name)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(name) || !name.StartsWith(AnonPrefix, StringComparison.Ordinal))
+            {
+                Service.PluginLog.Information($"[IPC] DeleteAnonymousGigPreset：「{name}」不是匿名魚叉 preset，不刪。");
+                return false;
+            }
+
+            var gigCfg = _cfg.AutoGigConfig;
+            var preset = gigCfg.Presets.FirstOrDefault(p => p.PresetName == name);
+            if (preset == null)
+                return false;
+
+            if (gigCfg.SelectedPreset == preset)
+                gigCfg.SelectedPreset = null;
+
+            gigCfg.RemovePreset(preset.UniqueId);
+            Service.PluginLog.Information($"[IPC] DeleteAnonymousGigPreset：已刪除「{name}」。");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Service.PluginLog.Error(e, $"[IPC] DeleteAnonymousGigPreset：刪除「{name}」失敗");
+            return false;
+        }
+    }
+
+    private const string AnonGigPrefix = AnonPrefix + "gig_";
 
     [EzIPC]
     public void CreateAndSelectAnonymousPreset(string preset)
@@ -481,8 +590,11 @@ public class AutoHookIPC
     }
 
     private string UniqueAnonPresetName(string baseName)
+        => UniqueName(_cfg.HookPresets.CustomPresets.Select(p => p.PresetName), baseName);
+
+    private static string UniqueName(IEnumerable<string> existing, string baseName)
     {
-        var taken = _cfg.HookPresets.CustomPresets.Select(p => p.PresetName).ToHashSet(StringComparer.Ordinal);
+        var taken = existing.ToHashSet(StringComparer.Ordinal);
         if (!taken.Contains(baseName))
             return baseName;
 
