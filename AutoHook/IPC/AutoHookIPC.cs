@@ -222,7 +222,7 @@ public class AutoHookIPC
             if (gigs.Count == 0)
             {
                 Service.PluginLog.Information(
-                    $"[IPC] CreateAndSelectAnonymousGigPreset：{requested.Count} 個道具都不在魚叉魚資料裡（{string.Join(@",", requested)}），沒有建立 preset。");
+                    $"[IPC] CreateAndSelectAnonymousGigPreset：{requested.Count} 個道具都不在刺魚資料裡（{string.Join(@",", requested)}），沒有建立 preset。");
                 return string.Empty;
             }
 
@@ -237,13 +237,13 @@ public class AutoHookIPC
 
             Service.PluginLog.Information(
                 $"[IPC] CreateAndSelectAnonymousGigPreset：已建立並選取「{name}」，魚 {gigs.Count} 種（{string.Join(@",", gigs.Select(g => g.Fish!.ItemId))}）" +
-                (unknown.Count > 0 ? $"，不在魚叉魚資料裡而略過 {unknown.Count} 個（{string.Join(@",", unknown)}）" : "") +
+                (unknown.Count > 0 ? $"，不在刺魚資料裡而略過 {unknown.Count} 個（{string.Join(@",", unknown)}）" : "") +
                 $"；目前 AutoGig 開關＝{gigCfg.AutoGigEnabled}、全部都刺＝{gigCfg.CatchAll}。");
             return name;
         }
         catch (Exception e)
         {
-            Service.PluginLog.Error(e, "[IPC] CreateAndSelectAnonymousGigPreset：建立魚叉 preset 失敗");
+            Service.PluginLog.Error(e, "[IPC] CreateAndSelectAnonymousGigPreset：建立刺魚 preset 失敗");
             return string.Empty;
         }
     }
@@ -264,7 +264,7 @@ public class AutoHookIPC
         {
             if (string.IsNullOrEmpty(name) || !name.StartsWith(AnonPrefix, StringComparison.Ordinal))
             {
-                Service.PluginLog.Information($"[IPC] DeleteAnonymousGigPreset：「{name}」不是匿名魚叉 preset，不刪。");
+                Service.PluginLog.Information($"[IPC] DeleteAnonymousGigPreset：「{name}」不是匿名刺魚 preset，不刪。");
                 return false;
             }
 
