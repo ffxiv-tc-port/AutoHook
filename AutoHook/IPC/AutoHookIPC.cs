@@ -255,34 +255,37 @@ public class AutoHookIPC
     /// <returns>真的刪掉了才回 <see langword="true"/>；找不到、不是匿名、逾時或失敗回 <see langword="false"/>，不擲例外。</returns>
     [EzIPC]
     public bool DeleteAnonymousGigPreset(string name)
-        => ForwardToFramework(nameof(DeleteAnonymousGigPreset), () => DeleteAnonymousGigPresetCore(name), false);
+        => ForwardToFramework(nameof(DeleteAnonymousGigPreset), () => DeleteAnonymousPresetCore(name, true), false);
 
-    /// <summary><see cref="DeleteAnonymousGigPreset"/> 的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
-    private bool DeleteAnonymousGigPresetCore(string name)
+    /// <summary><see cref="DeleteAnonymousGigPreset"/>／<see cref="DeleteAnonymousPreset"/> 共用的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
+    /// <param name="gig"><see langword="true"/>＝魚叉 preset（刪掉時另寫一行 Information）。</param>
+    private bool DeleteAnonymousPresetCore(string name, bool gig)
     {
+        var endpoint = gig ? nameof(DeleteAnonymousGigPreset) : nameof(DeleteAnonymousPreset);
         try
         {
             if (string.IsNullOrEmpty(name) || !name.StartsWith(AnonPrefix, StringComparison.Ordinal))
             {
-                Service.PluginLog.Information($"[IPC] DeleteAnonymousGigPreset：「{name}」不是匿名刺魚 preset，不刪。");
+                Service.PluginLog.Information($"[IPC] {endpoint}：「{name}」不是{(gig ? @"匿名刺魚 preset" : @"匿名 preset")}，不刪。");
                 return false;
             }
 
-            var gigCfg = _cfg.AutoGigConfig;
-            var preset = gigCfg.Presets.FirstOrDefault(p => p.PresetName == name);
+            BasePreset presets = gig ? _cfg.AutoGigConfig : _cfg.HookPresets;
+            var preset = presets.ViewPresets().FirstOrDefault(p => p.PresetName == name);
             if (preset == null)
                 return false;
 
-            if (gigCfg.SelectedPreset == preset)
-                gigCfg.SelectedPreset = null;
+            if (presets.SelectedPreset == preset)
+                presets.SelectedPreset = null;
 
-            gigCfg.RemovePreset(preset.UniqueId);
-            Service.PluginLog.Information($"[IPC] DeleteAnonymousGigPreset：已刪除「{name}」。");
+            presets.RemovePreset(preset.UniqueId);
+            if (gig)
+                Service.PluginLog.Information($"[IPC] {endpoint}：已刪除「{name}」。");
             return true;
         }
         catch (Exception e)
         {
-            Service.PluginLog.Error(e, $"[IPC] DeleteAnonymousGigPreset：刪除「{name}」失敗");
+            Service.PluginLog.Error(e, $"[IPC] {endpoint}：刪除「{name}」失敗");
             return false;
         }
     }
@@ -619,35 +622,7 @@ public class AutoHookIPC
     /// <returns>真的刪掉了才回 <see langword="true"/>；找不到、不是匿名、逾時或失敗回 <see langword="false"/>，不擲例外。</returns>
     [EzIPC]
     public bool DeleteAnonymousPreset(string name)
-        => ForwardToFramework(nameof(DeleteAnonymousPreset), () => DeleteAnonymousPresetCore(name), false);
-
-    /// <summary><see cref="DeleteAnonymousPreset"/> 的實體。<b>只在 Framework 執行緒上呼叫。</b></summary>
-    private bool DeleteAnonymousPresetCore(string name)
-    {
-        try
-        {
-            if (string.IsNullOrEmpty(name) || !name.StartsWith(AnonPrefix, StringComparison.Ordinal))
-            {
-                Service.PluginLog.Information($"[IPC] DeleteAnonymousPreset：「{name}」不是匿名 preset，不刪。");
-                return false;
-            }
-
-            var preset = _cfg.HookPresets.CustomPresets.FirstOrDefault(p => p.PresetName == name);
-            if (preset == null)
-                return false;
-
-            if (_cfg.HookPresets.SelectedPreset == preset)
-                _cfg.HookPresets.SelectedPreset = null;
-
-            _cfg.HookPresets.RemovePreset(preset.UniqueId);
-            return true;
-        }
-        catch (Exception e)
-        {
-            Service.PluginLog.Error(e, $"[IPC] DeleteAnonymousPreset：刪除「{name}」失敗");
-            return false;
-        }
-    }
+        => ForwardToFramework(nameof(DeleteAnonymousPreset), () => DeleteAnonymousPresetCore(name, false), false);
 
     /// <summary>
     /// 換餌（依道具 ID）。<b>已經掛著同一個餌時也算成功</b>——呼叫端要的是
