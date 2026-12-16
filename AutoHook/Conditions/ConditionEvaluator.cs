@@ -124,19 +124,15 @@ public static class ConditionEvaluator
             // 上游：停用的群組在 AND 下算 true、在 OR 下算 false（＝不影響結果）。
             var value = !group.Enabled ? all : EvaluateGroup(group, ctx);
 
-            if (all)
-            {
-                if (!value)
-                    return false;
-            }
-            else if (value)
-            {
-                return true;
-            }
+            if (Decides(value, all))
+                return value;
         }
 
         return all;
     }
+
+    /// <summary>AND（<paramref name="all"/>）遇到 false、OR 遇到 true 就定案，回傳值就是 <paramref name="value"/>。</summary>
+    private static bool Decides(bool value, bool all) => value != all;
 
     private static bool EvaluateGroup(ConditionGroup group, ConditionContext ctx)
     {
@@ -152,15 +148,8 @@ public static class ConditionEvaluator
         {
             var value = ConditionRegistry.Evaluate(condition.TypeId, condition.Params, ctx);
 
-            if (all)
-            {
-                if (!value)
-                    return false;
-            }
-            else if (value)
-            {
-                return true;
-            }
+            if (Decides(value, all))
+                return value;
         }
 
         return all;
